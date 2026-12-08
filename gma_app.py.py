@@ -22,8 +22,8 @@ def get_supabase():
 
 try:
     sb = get_supabase()
-except Exception:
-    st.error("Supabaseに接続できません。Secretsを確認してください。")
+except Exception as e:
+    st.error(f"Supabase接続エラー: {e}")
     st.stop()
 
 # セッション初期化
@@ -33,20 +33,18 @@ if "user" not in st.session_state:
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
+if "history_loaded" not in st.session_state:
+    st.session_state.history_loaded = False
+
 # ログイン画面
 if st.session_state.user is None:
-
     st.subheader("🔐 GMAアカウント")
 
     tab1, tab2 = st.tabs(["ログイン", "新規登録"])
 
     with tab1:
-        email = st.text_input("メールアドレス", key="login_email")
-        password = st.text_input(
-            "パスワード",
-            type="password",
-            key="login_password"
-        )
+        email = st.text_input("メールアドレス")
+        password = st.text_input("パスワード", type="password")
 
         if st.button("ログイン", use_container_width=True):
             try:
@@ -60,8 +58,8 @@ if st.session_state.user is None:
                 st.session_state.history_loaded = False
                 st.rerun()
 
-            except Exception:
-                st.error("ログインできませんでした。入力内容を確認してください。")
+            except Exception as e:
+                st.error(f"ログインエラー: {e}")
 
     with tab2:
         new_email = st.text_input("メールアドレス", key="signup_email")
@@ -74,6 +72,8 @@ if st.session_state.user is None:
         if st.button("アカウント作成", use_container_width=True):
             if len(new_password) < 6:
                 st.error("パスワードは6文字以上にしてください。")
+            elif not new_email or "@" not in new_email:
+                st.error("正しいメールアドレスを入力してください。")
             else:
                 try:
                     result = sb.auth.sign_up({
@@ -88,11 +88,11 @@ if st.session_state.user is None:
                         st.rerun()
                     else:
                         st.success(
-                            "登録しました！メールを確認してからログインしてください。"
+                            "登録しました！メールを確認して認証してね。"
                         )
 
-                except Exception:
-                    st.error("登録できませんでした。入力内容を確認してください。")
+                except Exception as e:
+                    st.error(f"登録エラー: {e}")
 
     st.stop()
 
@@ -112,7 +112,7 @@ if st.sidebar.button("ログアウト"):
         st.rerun()
 
 # 履歴読み込み
-if not st.session_state.get("history_loaded", False):
+if not st.session_state.history_loaded:
     try:
         result = (
             sb.table("gma_chat_history")
@@ -125,8 +125,8 @@ if not st.session_state.get("history_loaded", False):
         st.session_state.messages = result.data
         st.session_state.history_loaded = True
 
-    except Exception:
-        st.error("会話履歴を読み込めませんでした。")
+    except Exception as e:
+        st.error(f"履歴読み込みエラー: {e}")
         st.stop()
 
 # モード
@@ -144,7 +144,7 @@ instructions = {
         "質問に合わせて最適な回答をしてください。"
 }
 
-# 過去の会話を表示
+# 過去の会話
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.write(message["content"])
@@ -153,7 +153,6 @@ for message in st.session_state.messages:
 prompt = st.chat_input("GMAに話しかけよう！")
 
 if prompt:
-
     st.session_state.messages.append({
         "role": "user",
         "content": prompt
@@ -209,5 +208,5 @@ if prompt:
         with st.chat_message("assistant"):
             st.write(answer)
 
-    except Exception:
-        st.error("エラーが発生しました。接続設定やデータベースを確認してください。")
+    except Exception as e:
+        st.error(f"チャットエラー: {e}")
