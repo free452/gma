@@ -44,8 +44,10 @@ AUTH_COOKIE_NAME = "gma_auth_session"
 AUTH_COOKIE_MAX_AGE = 30 * 24 * 60 * 60
 
 def read_auth_cookie():
-    """暗号化された認証Cookieを読み取り、トークン情報を返す。"""
-    encrypted_value = cookie_manager.get(AUTH_COOKIE_NAME)
+    """ブラウザのCookie一覧を再取得し、認証Cookieを読み取る。"""
+    # CookieManager生成直後の古い一覧ではなく、ブラウザから一覧を取得する。
+    all_cookies = cookie_manager.get_all(key="gma_auth_cookie_read")
+    encrypted_value = all_cookies.get(AUTH_COOKIE_NAME) if all_cookies else None
     if not encrypted_value:
         return None
     try:
