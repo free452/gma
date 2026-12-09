@@ -7,6 +7,7 @@ import json
 from urllib.parse import quote
 from geopy.geocoders import Nominatim
 from google import genai
+from google.genai import types
 from supabase import create_client
 import streamlit.components.v1 as components
 
@@ -95,47 +96,40 @@ LIVE_MODEL = "gemini-3.8-live"
 
 def create_live_token():
     api_key = st.secrets["GEMINI_API_KEY"]
-    endpoint = "https://generativelanguage.googleapis.com/v1beta/auth_tokens"
+
+    # Gemini Live API / ephemeral token は v1beta を明示して SDK から発行する。
+    # SDK が REST の auth_token ラッパーやフィールド名を正しく処理する。
     from datetime import datetime, timedelta, timezone
 
     now = datetime.now(timezone.utc)
-    payload = {
-        "uses": 1,
-        "expireTime": (now + timedelta(minutes=30)).isoformat(timespec="seconds").replace("+00:00", "Z"),
-        "newSessionExpireTime": (now + timedelta(minutes=1)).isoformat(timespec="seconds").replace("+00:00", "Z"),
-        "liveConnectConstraints": {
-            "model": f"models/{LIVE_MODEL}",
-            "config": {
-                "responseModalities": ["AUDIO"],
-                "systemInstruction": {
-                    "parts": [{
-                        "text": "あなたはGMAです。日本語で自然に、親しみやすく短めに会話してください。"
-                    }]
+    client = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(api_version="v1beta")
+    )
+
+    token = client.auth_tokens.create(
+        config={
+            "uses": 1,
+            "expire_time": now + timedelta(minutes=30),
+            "new_session_expire_time": now + timedelta(minutes=1),
+            "live_connect_constraints": {
+                "model": LIVE_MODEL,
+                "config": {
+                    "response_modalities": ["AUDIO"],
+                    "session_resumption": {},
+                    "system_instruction": (
+                        "あなたはGMAです。日本語で自然に、"
+                        "親しみやすく短めに会話してください。"
+                    )
                 }
             }
         }
-    }
-    response = requests.post(
-        endpoint,
-        headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
-        json=payload,
-        timeout=20
     )
-    if not response.ok:
-        # Google APIの返答本文を表示して、400の原因を特定できるようにする
-        try:
-            detail = response.json()
-            detail_text = json.dumps(detail, ensure_ascii=False)
-        except Exception:
-            detail_text = response.text[:2000]
-        raise RuntimeError(
-            f"Gemini API HTTP {response.status_code}: {detail_text}"
-        )
 
-    token = response.json().get("name")
-    if not token:
+    token_name = getattr(token, "name", None)
+    if not token_name:
         raise RuntimeError("Geminiから一時トークンが返されませんでした。")
-    return token
+    return token_name
 
 
 def render_live_voice(token):
@@ -162,7 +156,7 @@ button{border:0;border-radius:12px;padding:13px 18px;margin:5px;color:white;font
 <script type="module">
 import { GoogleGenAI } from "https://esm.sh/@google/genai";
 const token = TOKEN_PLACEHOLDER;
-const model = "models/gemini-3.8-live";
+const model = "gemini-3.8-live";
 const statusEl=document.getElementById("status"), errorEl=document.getElementById("error");
 const startBtn=document.getElementById("start"), stopBtn=document.getElementById("stop");
 let session=null, ctx=null, stream=null, source=null, processor=null, nextTime=0;
