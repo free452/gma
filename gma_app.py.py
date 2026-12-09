@@ -2,11 +2,13 @@
 import streamlit as st
 import requests
 import pandas as pd
+import json
 
 from urllib.parse import quote
 from geopy.geocoders import Nominatim
 from google import genai
 from supabase import create_client
+import streamlit.components.v1 as components
 
 # -------------------------
 # ページ設定
@@ -83,6 +85,126 @@ SYSTEM_PROMPT = """
 
 # 元のモデル名を維持
 CHAT_MODEL = "gemini-3.5-flash-lite"
+
+# -------------------------
+# GMA リアルタイム音声通話テスト版
+# -------------------------
+
+LIVE_MODEL = "gemini-3.1-flash-live-preview"
+
+
+def create_live_token():
+    api_key = st.secrets["GEMINI_API_KEY"]
+    endpoint = "https://generativelanguage.googleapis.com/v1alpha/authTokens"
+    payload = {
+        "uses": 1,
+        "bidiGenerateContentSetup": {
+            "model": f"models/{LIVE_MODEL}",
+            "generationConfig": {"responseModalities": ["AUDIO"]},
+            "systemInstruction": {
+                "parts": [{
+                    "text": "あなたはGMAです。日本語で自然に、親しみやすく短めに会話してください。"
+                }]
+            }
+        }
+    }
+    response = requests.post(
+        endpoint,
+        headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+        json=payload,
+        timeout=20
+    )
+    response.raise_for_status()
+    token = response.json().get("name")
+    if not token:
+        raise RuntimeError("Geminiから一時トークンが返されませんでした。")
+    return token
+
+
+def render_live_voice(token):
+    token_json = json.dumps(token)
+    html = r'''<!doctype html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{margin:0;background:#0b1020;color:#f5f7ff;font-family:Arial,sans-serif}
+.panel{padding:18px;border:1px solid #303b62;border-radius:16px;background:linear-gradient(135deg,#141d38,#211638);text-align:center}
+h2{margin:4px 0 8px}#status{color:#aebcff;min-height:24px}
+button{border:0;border-radius:12px;padding:13px 18px;margin:5px;color:white;font-size:15px;font-weight:600}
+#start{background:#3867ff}#stop{background:#b83250}button:disabled{opacity:.45}
+#error{color:#ff8b9b;white-space:pre-wrap;font-size:13px}
+</style>
+</head>
+<body>
+<div class="panel">
+<h2>🎙️ GMA VOICE</h2><div id="status">通話開始を押してね</div>
+<button id="start">📞 通話開始</button><button id="stop" disabled>通話終了</button>
+<div id="error"></div>
+</div>
+<script type="module">
+import { GoogleGenAI } from "https://esm.sh/@google/genai";
+const token = TOKEN_PLACEHOLDER;
+const model = "models/gemini-3.1-flash-live-preview";
+const statusEl=document.getElementById("status"), errorEl=document.getElementById("error");
+const startBtn=document.getElementById("start"), stopBtn=document.getElementById("stop");
+let session=null, ctx=null, stream=null, source=null, processor=null, nextTime=0;
+function status(s){statusEl.textContent=s}
+function encodePcm(f){
+ const pcm=new Int16Array(f.length);
+ for(let i=0;i<f.length;i++){const x=Math.max(-1,Math.min(1,f[i]));pcm[i]=x<0?x*32768:x*32767}
+ const b=new Uint8Array(pcm.buffer);let s="";
+ for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode(...b.subarray(i,i+0x8000));
+ return btoa(s)
+}
+function downsample(input,rate){
+ if(rate===16000)return input;
+ const ratio=rate/16000,n=Math.floor(input.length/ratio),out=new Float32Array(n);
+ for(let i=0;i<n;i++){let a=Math.floor(i*ratio),z=Math.min(Math.floor((i+1)*ratio),input.length),sum=0,c=0;for(let j=a;j<z;j++){sum+=input[j];c++}out[i]=c?sum/c:0}
+ return out
+}
+function play(data){
+ const bin=atob(data),bytes=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+ const pcm=new Int16Array(bytes.buffer,bytes.byteOffset,Math.floor(bytes.byteLength/2));
+ const buf=ctx.createBuffer(1,pcm.length,24000),ch=buf.getChannelData(0);
+ for(let i=0;i<pcm.length;i++)ch[i]=pcm[i]/32768;
+ const node=ctx.createBufferSource();node.buffer=buf;node.connect(ctx.destination);
+ const now=ctx.currentTime;if(nextTime<now)nextTime=now;node.start(nextTime);nextTime+=buf.duration
+}
+async function stop(){
+ if(session){try{session.close()}catch(e){}session=null}
+ if(processor){processor.disconnect();processor=null}
+ if(source){source.disconnect();source=null}
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+ if(ctx){try{await ctx.close()}catch(e){}ctx=null}
+ nextTime=0;stopBtn.disabled=true;status("通話終了")
+}
+async function start(){
+ errorEl.textContent="";startBtn.disabled=true;status("マイクの許可を待っています…");
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error("このブラウザではマイクを利用できません。HTTPSで開いてください。");
+  ctx=new AudioContext();await ctx.resume();
+  stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  status("GMAに接続中…");
+  const ai=new GoogleGenAI({apiKey:token,httpOptions:{apiVersion:"v1alpha"}});
+  session=await ai.live.connect({model,config:{responseModalities:["AUDIO"]},callbacks:{
+   onopen:()=>status("🟢 接続中！話しかけてね"),
+   onmessage:m=>{for(const p of (m.serverContent?.modelTurn?.parts||[])){if(p.inlineData?.data&&ctx)play(p.inlineData.data)}},
+   onerror:e=>{errorEl.textContent="接続エラー: "+(e.message||"不明");status("接続エラー")},
+   onclose:()=>status("接続が終了しました")
+  }});
+  source=ctx.createMediaStreamSource(stream);processor=ctx.createScriptProcessor(4096,1,1);
+  processor.onaudioprocess=e=>{if(!session||!ctx)return;const f=downsample(e.inputBuffer.getChannelData(0),ctx.sampleRate);session.sendRealtimeInput({audio:{data:encodePcm(f),mimeType:"audio/pcm;rate=16000"}})};
+  source.connect(processor);processor.connect(ctx.destination);stopBtn.disabled=false;
+ }catch(e){errorEl.textContent=e?.message||String(e);status("通話を開始できませんでした");await stop()}
+ finally{startBtn.disabled=false}
+}
+startBtn.addEventListener("click",start);stopBtn.addEventListener("click",stop);
+window.addEventListener("beforeunload",()=>{if(stream)stream.getTracks().forEach(t=>t.stop())});
+</script></body></html>'''
+    html = html.replace("TOKEN_PLACEHOLDER", token_json)
+    components.html(html, height=245, scrolling=False)
 
 # -------------------------
 # ログイン画面
@@ -554,32 +676,33 @@ else:
             )
 
     # -------------------------
-    # 音声画面
+    # 音声通話テスト画面
     # -------------------------
 
     st.divider()
 
     if not st.session_state.voice_open:
-
-        if st.button(
-            "🎤 音声チャットを開く",
-            use_container_width=True
-        ):
+        if st.button("🎤 音声通話を開く", use_container_width=True):
             st.session_state.voice_open = True
             st.rerun()
-
     else:
-
-        st.subheader("🎙️ GMA 音声チャット")
-
+        st.subheader("🎙️ GMA リアルタイム音声通話（テスト版）")
         if st.button("✖ 音声画面を閉じる"):
             st.session_state.voice_open = False
+            st.session_state.pop("gma_live_token", None)
             st.rerun()
 
-        st.info(
-            "音声機能は現在準備中だよ。"
-            "録音・音声認識機能は次の段階で追加するね！"
-        )
+        if "gma_live_token" not in st.session_state:
+            try:
+                with st.spinner("通話用の一時トークンを準備中…"):
+                    st.session_state.gma_live_token = create_live_token()
+            except Exception as e:
+                st.error(f"通話準備エラー: {e}")
+                st.info("Gemini Live APIの利用可否・APIキー・モデル対応を確認してね。")
+                st.stop()
+
+        st.caption("通話開始を押してマイクを許可してね。終了するとマイクは停止するよ。")
+        render_live_voice(st.session_state.gma_live_token)
 
     # -------------------------
     # テキストチャット
