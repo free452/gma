@@ -90,14 +90,19 @@ CHAT_MODEL = "gemini-3.5-flash-lite"
 # GMA リアルタイム音声通話テスト版
 # -------------------------
 
-LIVE_MODEL = "gemini-3.1-flash-live-preview"
+LIVE_MODEL = "gemini-3.8-live"
 
 
 def create_live_token():
     api_key = st.secrets["GEMINI_API_KEY"]
     endpoint = "https://generativelanguage.googleapis.com/v1beta/auth_tokens"
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime.now(timezone.utc)
     payload = {
         "uses": 1,
+        "expireTime": (now + timedelta(minutes=30)).isoformat(timespec="seconds").replace("+00:00", "Z"),
+        "newSessionExpireTime": (now + timedelta(minutes=1)).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "liveConnectConstraints": {
             "model": f"models/{LIVE_MODEL}",
             "config": {
@@ -116,7 +121,17 @@ def create_live_token():
         json=payload,
         timeout=20
     )
-    response.raise_for_status()
+    if not response.ok:
+        # Google APIの返答本文を表示して、400の原因を特定できるようにする
+        try:
+            detail = response.json()
+            detail_text = json.dumps(detail, ensure_ascii=False)
+        except Exception:
+            detail_text = response.text[:2000]
+        raise RuntimeError(
+            f"Gemini API HTTP {response.status_code}: {detail_text}"
+        )
+
     token = response.json().get("name")
     if not token:
         raise RuntimeError("Geminiから一時トークンが返されませんでした。")
@@ -147,7 +162,7 @@ button{border:0;border-radius:12px;padding:13px 18px;margin:5px;color:white;font
 <script type="module">
 import { GoogleGenAI } from "https://esm.sh/@google/genai";
 const token = TOKEN_PLACEHOLDER;
-const model = "models/gemini-3.1-flash-live-preview";
+const model = "models/gemini-3.8-live";
 const statusEl=document.getElementById("status"), errorEl=document.getElementById("error");
 const startBtn=document.getElementById("start"), stopBtn=document.getElementById("stop");
 let session=null, ctx=null, stream=null, source=null, processor=null, nextTime=0;
