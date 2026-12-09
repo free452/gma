@@ -1807,38 +1807,30 @@ if conversation_id is None:
 
         else:
             try:
+                image_bytes = selected_image.getvalue()
+                mime_type = selected_image.type
+
                 client = genai.Client(
                     api_key=st.secrets["GEMINI_API_KEY"]
                 )
 
-                with st.spinner("AIが画像を生成中..."):
+                with st.spinner("画像を解析中..."):
                     response = client.models.generate_content(
-                       model="gemini-2.5-flash-lite",
-                         contents=[
-                        config=types.GenerateContentConfig(
-                            response_modalities=["IMAGE", "TEXT"]
-                        )
+                        model="gemini-2.5-flash-lite",
+                        contents=[
+                            SYSTEM_PROMPT + "\n" + image_prompt,
+                            types.Part.from_bytes(
+                                data=image_bytes,
+                                mime_type=mime_type
+                            )
+                        ]
                     )
 
-                image_found = False
-
-                for part in response.parts:
-                    if part.inline_data is not None:
-                        st.image(
-                            part.inline_data.data,
-                            caption="GMA AI生成画像",
-                            use_container_width=True
-                        )
-                        image_found = True
-
-                    elif part.text:
-                        st.write(part.text)
-
-                if not image_found:
-                    st.warning("画像を生成できなかったよ。別の説明で試してね。")
+                st.success("画像解析完了！")
+                st.write(response.text)
 
             except Exception as e:
-                st.error(f"画像生成エラー: {e}")
+                st.error(f"画像解析エラー: {e}")
 # ==================================================
 # チャット画面
 # ==================================================
