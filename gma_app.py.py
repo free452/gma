@@ -1772,7 +1772,7 @@ if conversation_id is None:
 
                 with st.spinner("画像を解析中..."):
                     response = client.models.generate_content(
-                        model=CHAT_MODEL =　gemini-3.5-flash-lite = gemini-3.5-flash-lite,
+                        model=CHAT_MODEL,
                         contents=[
                             SYSTEM_PROMPT + "\n" + image_prompt,
                             types.Part.from_bytes(
