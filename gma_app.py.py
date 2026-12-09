@@ -10,7 +10,10 @@ from google import genai
 from google.genai import types
 from supabase import create_client
 import streamlit.components.v1 as components
-from streamlit_cookies_manager import EncryptedCookieManager
+import extra_streamlit_components as stx
+import base64
+import hashlib
+from cryptography.fernet import Fernet, InvalidToken
 
 
 # ==================================================
@@ -25,16 +28,54 @@ st.set_page_config(
 
 
 # ==================================================
-# ログイン維持用Cookie
+# ログイン維持用Cookie（暗号化）
 # ==================================================
 
-cookies = EncryptedCookieManager(
-    prefix="gma/",
-    password=st.secrets["COOKIE_PASSWORD"]
+# COOKIE_PASSWORDから暗号化キーを作成する。
+_cookie_password = st.secrets["COOKIE_PASSWORD"]
+_fernet_key = base64.urlsafe_b64encode(
+    hashlib.sha256(_cookie_password.encode("utf-8")).digest()
 )
+_cookie_cipher = Fernet(_fernet_key)
 
-if not cookies.ready():
-    st.stop()
+# CookieManagerはブラウザ側Cookieを読み書きする。
+cookie_manager = stx.CookieManager(key="gma_cookie_manager")
+AUTH_COOKIE_NAME = "gma_auth_session"
+AUTH_COOKIE_MAX_AGE = 30 * 24 * 60 * 60
+
+def read_auth_cookie():
+    """暗号化された認証Cookieを読み取り、トークン情報を返す。"""
+    encrypted_value = cookie_manager.get(AUTH_COOKIE_NAME)
+    if not encrypted_value:
+        return None
+    try:
+        decrypted = _cookie_cipher.decrypt(encrypted_value.encode("utf-8"))
+        return json.loads(decrypted.decode("utf-8"))
+    except (InvalidToken, ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+def write_auth_cookie(session):
+    """Supabaseセッションを暗号化して30日間Cookieに保存する。"""
+    if session is None:
+        return
+    payload = json.dumps({
+        "access_token": session.access_token,
+        "refresh_token": session.refresh_token
+    }).encode("utf-8")
+    encrypted_value = _cookie_cipher.encrypt(payload).decode("utf-8")
+    cookie_manager.set(
+        AUTH_COOKIE_NAME,
+        encrypted_value,
+        key="gma_auth_cookie_set",
+        max_age=AUTH_COOKIE_MAX_AGE,
+        path="/",
+        secure=True,
+        same_site="lax"
+    )
+
+def delete_auth_cookie():
+    """保存済みの認証Cookieを削除する。"""
+    cookie_manager.delete(AUTH_COOKIE_NAME, key="gma_auth_cookie_set")
 
 
 # ==================================================
@@ -182,39 +223,33 @@ for key, value in defaults.items():
 # ==================================================
 
 def save_auth_cookies(session):
-    """Supabaseのセッショントークンを暗号化Cookieに保存する。"""
-    if session is None:
-        return
-
-    cookies["access_token"] = session.access_token
-    cookies["refresh_token"] = session.refresh_token
-    cookies.save()
+    write_auth_cookie(session)
 
 
 def clear_auth_cookies():
-    """ログアウト時に保存済みトークンを消去する。"""
-    cookies["access_token"] = ""
-    cookies["refresh_token"] = ""
-    cookies.save()
+    delete_auth_cookie()
 
 
 if st.session_state.user is None:
-    saved_access_token = cookies.get("access_token")
-    saved_refresh_token = cookies.get("refresh_token")
+    saved_auth = read_auth_cookie()
 
-    if saved_access_token and saved_refresh_token:
-        try:
-            restored = sb.auth.set_session(
-                saved_access_token,
-                saved_refresh_token
-            )
+    if saved_auth:
+        saved_access_token = saved_auth.get("access_token")
+        saved_refresh_token = saved_auth.get("refresh_token")
 
-            st.session_state.user = restored.user
-            # 更新されたトークンが返された場合もCookieを更新する。
-            save_auth_cookies(restored.session)
+        if saved_access_token and saved_refresh_token:
+            try:
+                restored = sb.auth.set_session(
+                    saved_access_token,
+                    saved_refresh_token
+                )
 
-        except Exception:
-            clear_auth_cookies()
+                st.session_state.user = restored.user
+                # 更新されたトークンが返された場合もCookieを更新する。
+                save_auth_cookies(restored.session)
+
+            except Exception:
+                clear_auth_cookies()
 
 
 # ==================================================
