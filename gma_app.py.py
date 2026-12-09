@@ -1788,49 +1788,92 @@ if conversation_id is None:
             except Exception as e:
                 st.error(f"画像解析エラー: {e}")
                     # ==================================================
-    # 🎨 AI画像生成
+    # 🎨 GMA AI画像生成・編集
     # ==================================================
 
     st.divider()
-    st.subheader("🎨 AI画像生成")
+    st.subheader("🎨 AI画像スタジオ")
 
-    generation_prompt = st.text_area(
-        "生成したい画像を説明してね",
-        placeholder="例：夕焼けに染まる幻想的な島、海、青い空",
-        key="gma_generation_prompt"
+    image_mode = st.radio(
+        "モードを選択",
+        ["画像を生成", "画像を編集"],
+        horizontal=True,
+        key="gma_image_mode"
     )
 
-    if st.button("✨ 画像を生成する", key="gma_generate_image"):
+    image_prompt = st.text_area(
+        "どんな画像にする？",
+        placeholder="例：未来的なゲーミング部屋、ネオンライト、超高画質",
+        key="gma_image_prompt"
+    )
 
-        if not generation_prompt.strip():
+    reference_image = None
+
+    if image_mode == "画像を編集":
+        reference_image = st.file_uploader(
+            "編集する画像をアップロード",
+            type=["png", "jpg", "jpeg", "webp"],
+            key="gma_edit_image"
+        )
+
+        if reference_image:
+            st.image(
+                reference_image,
+                caption="編集する画像",
+                use_container_width=True
+            )
+
+    if st.button("✨ 画像を作成", key="gma_generate_image"):
+        if not image_prompt.strip():
             st.warning("画像の説明を入力してね！")
+
+        elif image_mode == "画像を編集" and reference_image is None:
+            st.warning("編集する画像をアップロードしてね！")
 
         else:
             try:
-                image_bytes = selected_image.getvalue()
-                mime_type = selected_image.type
-
                 client = genai.Client(
                     api_key=st.secrets["GEMINI_API_KEY"]
                 )
 
-                with st.spinner("画像を解析中..."):
-                    response = client.models.generate_content(
-                        model="gemini-2.5-flash-lite",
-                        contents=[
-                            SYSTEM_PROMPT + "\n" + image_prompt,
-                            types.Part.from_bytes(
-                                data=image_bytes,
-                                mime_type=mime_type
-                            )
-                        ]
+                contents = [image_prompt]
+
+                if reference_image is not None:
+                    contents.append(
+                        types.Part.from_bytes(
+                            data=reference_image.getvalue(),
+                            mime_type=reference_image.type
+                        )
                     )
 
-                st.success("画像解析完了！")
-                st.write(response.text)
+                with st.spinner("GMAが画像を作成中..."):
+                    response = client.models.generate_content(
+                        model="gemini-3.1-flash-lite-image",
+                        contents=contents,
+                        config=types.GenerateContentConfig(
+                            response_modalities=["TEXT", "IMAGE"]
+                        )
+                    )
+
+                image_created = False
+
+                for part in response.parts:
+                    if part.text:
+                        st.write(part.text)
+
+                    if part.inline_data:
+                        st.image(
+                            part.as_image(),
+                            caption="GMA AI生成画像",
+                            use_container_width=True
+                        )
+                        image_created = True
+
+                if not image_created:
+                    st.warning("画像が返されませんでした。")
 
             except Exception as e:
-                st.error(f"画像解析エラー: {e}")
+                st.error(f"画像生成エラー: {e}") 
 # ==================================================
 # チャット画面
 # ==================================================
