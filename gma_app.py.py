@@ -1787,6 +1787,58 @@ if conversation_id is None:
 
             except Exception as e:
                 st.error(f"画像解析エラー: {e}")
+                    # ==================================================
+    # 🎨 AI画像生成
+    # ==================================================
+
+    st.divider()
+    st.subheader("🎨 AI画像生成")
+
+    generation_prompt = st.text_area(
+        "生成したい画像を説明してね",
+        placeholder="例：夕焼けに染まる幻想的な島、海、青い空",
+        key="gma_generation_prompt"
+    )
+
+    if st.button("✨ 画像を生成する", key="gma_generate_image"):
+
+        if not generation_prompt.strip():
+            st.warning("画像の説明を入力してね！")
+
+        else:
+            try:
+                client = genai.Client(
+                    api_key=st.secrets["GEMINI_API_KEY"]
+                )
+
+                with st.spinner("AIが画像を生成中..."):
+                    response = client.models.generate_content(
+                        model="gemini-3.1-flash-image",
+                        contents=generation_prompt,
+                        config=types.GenerateContentConfig(
+                            response_modalities=["IMAGE", "TEXT"]
+                        )
+                    )
+
+                image_found = False
+
+                for part in response.parts:
+                    if part.inline_data is not None:
+                        st.image(
+                            part.inline_data.data,
+                            caption="GMA AI生成画像",
+                            use_container_width=True
+                        )
+                        image_found = True
+
+                    elif part.text:
+                        st.write(part.text)
+
+                if not image_found:
+                    st.warning("画像を生成できなかったよ。別の説明で試してね。")
+
+            except Exception as e:
+                st.error(f"画像生成エラー: {e}")
 # ==================================================
 # チャット画面
 # ==================================================
