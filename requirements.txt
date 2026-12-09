@@ -1,8 +1,5 @@
-streamlit>=1.40.0
-google-genai>=1.0.0
+streamlit
+google-genai
 supabase>=2.15.0
 bcrypt
-geopy
-requests
-pandas
 streamlit-cookies-manager
