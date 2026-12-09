@@ -1813,7 +1813,7 @@ if conversation_id is None:
 
                 with st.spinner("AIが画像を生成中..."):
                     response = client.models.generate_content(
-                        model="gemini-3.1-flash-image",
+                        model="model="gemini-2.5-flash-lite",
                         contents=generation_prompt,
                         config=types.GenerateContentConfig(
                             response_modalities=["IMAGE", "TEXT"]
