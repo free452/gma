@@ -95,16 +95,18 @@ LIVE_MODEL = "gemini-3.1-flash-live-preview"
 
 def create_live_token():
     api_key = st.secrets["GEMINI_API_KEY"]
-    endpoint = "https://generativelanguage.googleapis.com/v1alpha/authTokens"
+    endpoint = "https://generativelanguage.googleapis.com/v1beta/auth_tokens"
     payload = {
         "uses": 1,
-        "bidiGenerateContentSetup": {
+        "liveConnectConstraints": {
             "model": f"models/{LIVE_MODEL}",
-            "generationConfig": {"responseModalities": ["AUDIO"]},
-            "systemInstruction": {
-                "parts": [{
-                    "text": "あなたはGMAです。日本語で自然に、親しみやすく短めに会話してください。"
-                }]
+            "config": {
+                "responseModalities": ["AUDIO"],
+                "systemInstruction": {
+                    "parts": [{
+                        "text": "あなたはGMAです。日本語で自然に、親しみやすく短めに会話してください。"
+                    }]
+                }
             }
         }
     }
@@ -187,7 +189,7 @@ async function start(){
   ctx=new AudioContext();await ctx.resume();
   stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
   status("GMAに接続中…");
-  const ai=new GoogleGenAI({apiKey:token,httpOptions:{apiVersion:"v1alpha"}});
+  const ai=new GoogleGenAI({apiKey:token,httpOptions:{apiVersion:"v1beta"}});
   session=await ai.live.connect({model,config:{responseModalities:["AUDIO"]},callbacks:{
    onopen:()=>status("🟢 接続中！話しかけてね"),
    onmessage:m=>{for(const p of (m.serverContent?.modelTurn?.parts||[])){if(p.inlineData?.data&&ctx)play(p.inlineData.data)}},
