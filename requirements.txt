@@ -5,3 +5,4 @@ bcrypt
 geopy
 requests
 pandas
+streamlit-cookies-manager
