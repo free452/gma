@@ -1,5 +1,9 @@
 streamlit
+requests
+pandas
+geopy
 google-genai
 supabase>=2.15.0
 bcrypt
-streamlit-cookies-manager
+extra-streamlit-components
+cryptography
