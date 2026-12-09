@@ -1725,7 +1725,68 @@ if conversation_id is None:
         "GMA - Your Game Creation & Life Partner"
     )
 
+    # ==================================================
+    # 📷 画像アップロード・カメラ撮影
+    # ==================================================
 
+    st.divider()
+    st.subheader("📷 画像をGMAに送る")
+
+    uploaded_image = st.file_uploader(
+        "画像を選択",
+        type=["png", "jpg", "jpeg", "webp"],
+        key="gma_image_upload"
+    )
+
+    camera_image = st.camera_input(
+        "カメラで撮影",
+        key="gma_camera"
+    )
+
+    selected_image = camera_image or uploaded_image
+
+    if selected_image:
+        st.image(
+            selected_image,
+            caption="送信する画像",
+            use_container_width=True
+        )
+
+        image_prompt = st.text_input(
+            "画像について質問しよう",
+            placeholder="この画像について教えて！",
+            key="gma_image_prompt"
+        )
+
+        if st.button("画像をGMAに送信", key="gma_send_image"):
+            if not image_prompt.strip():
+                image_prompt = "この画像について詳しく説明して！"
+
+            try:
+                image_bytes = selected_image.getvalue()
+                mime_type = selected_image.type
+
+                client = genai.Client(
+                    api_key=st.secrets["GEMINI_API_KEY"]
+                )
+
+                with st.spinner("画像を解析中..."):
+                    response = client.models.generate_content(
+                        model=CHAT_MODEL,
+                        contents=[
+                            SYSTEM_PROMPT + "\n" + image_prompt,
+                            types.Part.from_bytes(
+                                data=image_bytes,
+                                mime_type=mime_type
+                            )
+                        ]
+                    )
+
+                st.success("画像解析完了！")
+                st.write(response.text)
+
+            except Exception as e:
+                st.error(f"画像解析エラー: {e}")
 # ==================================================
 # チャット画面
 # ==================================================
