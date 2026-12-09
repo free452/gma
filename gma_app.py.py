@@ -2,6 +2,10 @@ import streamlit as st
 import requests
 import pandas as pd
 import json
+import base64
+import hashlib
+import streamlit.components.v1 as components
+import extra_streamlit_components as stx
 
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
@@ -9,10 +13,6 @@ from geopy.geocoders import Nominatim
 from google import genai
 from google.genai import types
 from supabase import create_client
-import streamlit.components.v1 as components
-import extra_streamlit_components as stx
-import base64
-import hashlib
 from cryptography.fernet import Fernet, InvalidToken
 
 
@@ -28,48 +28,70 @@ st.set_page_config(
 
 
 # ==================================================
-# ログイン維持用Cookie（暗号化）
+# Cookie
 # ==================================================
 
-# COOKIE_PASSWORDから暗号化キーを作成する。
 _cookie_password = st.secrets["COOKIE_PASSWORD"]
+
 _fernet_key = base64.urlsafe_b64encode(
     hashlib.sha256(_cookie_password.encode("utf-8")).digest()
 )
+
 _cookie_cipher = Fernet(_fernet_key)
 
-# CookieManagerはブラウザ側Cookieを読み書きする。
+
 @st.fragment
 def get_cookie_manager():
     return stx.CookieManager(key="gma_cookie_manager")
 
 
 cookie_manager = get_cookie_manager()
+
 AUTH_COOKIE_NAME = "gma_auth_session"
 AUTH_COOKIE_MAX_AGE = 30 * 24 * 60 * 60
 
+
 def read_auth_cookie():
-    """ブラウザのCookie一覧を再取得し、認証Cookieを読み取る。"""
-    # CookieManager生成直後の古い一覧ではなく、ブラウザから一覧を取得する。
-    all_cookies = cookie_manager.get_all(key="gma_auth_cookie_read")
-    encrypted_value = all_cookies.get(AUTH_COOKIE_NAME) if all_cookies else None
+    all_cookies = cookie_manager.get_all(
+        key="gma_auth_cookie_read"
+    )
+
+    encrypted_value = (
+        all_cookies.get(AUTH_COOKIE_NAME)
+        if all_cookies else None
+    )
+
     if not encrypted_value:
         return None
+
     try:
-        decrypted = _cookie_cipher.decrypt(encrypted_value.encode("utf-8"))
+        decrypted = _cookie_cipher.decrypt(
+            encrypted_value.encode("utf-8")
+        )
         return json.loads(decrypted.decode("utf-8"))
-    except (InvalidToken, ValueError, TypeError, json.JSONDecodeError):
+
+    except (
+        InvalidToken,
+        ValueError,
+        TypeError,
+        json.JSONDecodeError
+    ):
         return None
 
+
 def write_auth_cookie(session):
-    """Supabaseセッションを暗号化して30日間Cookieに保存する。"""
     if session is None:
         return
+
     payload = json.dumps({
         "access_token": session.access_token,
         "refresh_token": session.refresh_token
     }).encode("utf-8")
-    encrypted_value = _cookie_cipher.encrypt(payload).decode("utf-8")
+
+    encrypted_value = _cookie_cipher.encrypt(
+        payload
+    ).decode("utf-8")
+
     cookie_manager.set(
         AUTH_COOKIE_NAME,
         encrypted_value,
@@ -80,9 +102,12 @@ def write_auth_cookie(session):
         same_site="lax"
     )
 
+
 def delete_auth_cookie():
-    """保存済みの認証Cookieを削除する。"""
-    cookie_manager.delete(AUTH_COOKIE_NAME, key="gma_auth_cookie_set")
+    cookie_manager.delete(
+        AUTH_COOKIE_NAME,
+        key="gma_auth_cookie_set"
+    )
 
 
 # ==================================================
@@ -185,7 +210,6 @@ div.stButton > button:hover {
 h1, h2, h3 {
     color: white;
 }
-
 </style>
 """, unsafe_allow_html=True)
 
@@ -207,6 +231,16 @@ sb = st.session_state.sb
 # セッション初期化
 # ==================================================
 
+DEFAULT_SETTINGS = {
+    "theme": "ダーク",
+    "language": "日本語",
+    "notifications": True,
+    "echo_cancellation": True,
+    "noise_suppression": True,
+    "auto_gain_control": True,
+    "response_style": "標準"
+}
+
 defaults = {
     "user": None,
     "messages": [],
@@ -217,7 +251,10 @@ defaults = {
     "last_route": None,
     "search_region": "",
     "route_origin": "",
-    "pending_prompt": None
+    "pending_prompt": None,
+    "settings_open": False,
+    "settings_loaded": False,
+    "settings": DEFAULT_SETTINGS.copy()
 }
 
 for key, value in defaults.items():
@@ -252,7 +289,6 @@ if st.session_state.user is None:
                 )
 
                 st.session_state.user = restored.user
-                # 更新されたトークンが返された場合もCookieを更新する。
                 save_auth_cookies(restored.session)
 
             except Exception:
@@ -301,7 +337,6 @@ LIVE_MODEL = "gemini-3.8-live"
 def create_live_token():
 
     api_key = st.secrets["GEMINI_API_KEY"]
-
     now = datetime.now(timezone.utc)
 
     client = genai.Client(
@@ -340,11 +375,15 @@ def create_live_token():
     return token_name
 
 
-def render_live_voice(token):
+def render_live_voice(token, mic_settings=None):
+
+    if mic_settings is None:
+        mic_settings = DEFAULT_SETTINGS
 
     token_json = json.dumps(token)
 
-    html = r'''<!doctype html>
+    html = r'''
+<!doctype html>
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -591,9 +630,9 @@ async function start() {
         stream = await navigator.mediaDevices.getUserMedia({
             audio: {
                 channelCount: 1,
-                echoCancellation: true,
-                noiseSuppression: true,
-                autoGainControl: true
+                echoCancellation: ECHO_CANCELLATION,
+                noiseSuppression: NOISE_SUPPRESSION,
+                autoGainControl: AUTO_GAIN_CONTROL
             }
         });
 
@@ -677,13 +716,11 @@ async function start() {
     } catch (e) {
 
         errorEl.textContent = e?.message || String(e);
-
         status("通話を開始できませんでした");
 
         await stop();
 
     } finally {
-
         startBtn.disabled = false;
     }
 }
@@ -706,6 +743,21 @@ window.addEventListener("beforeunload", () => {
     html = html.replace(
         "TOKEN_PLACEHOLDER",
         token_json
+    )
+
+    html = html.replace(
+        "ECHO_CANCELLATION",
+        json.dumps(bool(mic_settings["echo_cancellation"]))
+    )
+
+    html = html.replace(
+        "NOISE_SUPPRESSION",
+        json.dumps(bool(mic_settings["noise_suppression"]))
+    )
+
+    html = html.replace(
+        "AUTO_GAIN_CONTROL",
+        json.dumps(bool(mic_settings["auto_gain_control"]))
     )
 
     components.html(
@@ -762,13 +814,15 @@ if st.session_state.user is None:
 
                 st.session_state.user = result.user
                 save_auth_cookies(result.session)
+
                 st.session_state.messages = []
                 st.session_state.active_conversation_id = None
                 st.session_state.history_loaded = False
+                st.session_state.settings_loaded = False
+                st.session_state.settings_open = False
                 st.session_state.login_pending_continue = True
 
             except Exception as e:
-
                 st.error(f"ログインエラー: {e}")
 
     with tab2:
@@ -790,16 +844,10 @@ if st.session_state.user is None:
         ):
 
             if len(new_password) < 6:
-
-                st.error(
-                    "パスワードは6文字以上にしてください。"
-                )
+                st.error("パスワードは6文字以上にしてください。")
 
             elif not new_email or "@" not in new_email:
-
-                st.error(
-                    "正しいメールアドレスを入力してください。"
-                )
+                st.error("正しいメールアドレスを入力してください。")
 
             else:
 
@@ -814,20 +862,21 @@ if st.session_state.user is None:
 
                         st.session_state.user = result.user
                         save_auth_cookies(result.session)
+                        st.session_state.settings_loaded = False
                         st.session_state.login_pending_continue = True
 
                     else:
-
                         st.success(
                             "登録完了！メール認証が必要な場合は確認してね。"
                         )
 
                 except Exception as e:
-
                     st.error(f"登録エラー: {e}")
 
     if st.session_state.get("login_pending_continue"):
+
         st.success("ログインできたよ！Cookieの保存処理を進めています。")
+
         if st.button("GMAを開く", use_container_width=True):
             st.session_state.login_pending_continue = False
             st.rerun()
@@ -840,6 +889,241 @@ if st.session_state.user is None:
 # ==================================================
 
 user = st.session_state.user
+
+
+# ==================================================
+# 設定読み込み
+# ==================================================
+
+def load_settings():
+
+    metadata = getattr(user, "user_metadata", {}) or {}
+
+    saved_settings = metadata.get("gma_settings", {})
+
+    settings = DEFAULT_SETTINGS.copy()
+
+    if isinstance(saved_settings, dict):
+        settings.update(saved_settings)
+
+    st.session_state.settings = settings
+
+    for key, value in settings.items():
+        widget_key = "setting_" + key
+
+        if widget_key not in st.session_state:
+            st.session_state[widget_key] = value
+
+    st.session_state.settings_loaded = True
+
+
+if not st.session_state.settings_loaded:
+    load_settings()
+
+
+settings = st.session_state.settings
+
+
+# ==================================================
+# ライトテーマ
+# ==================================================
+
+if settings["theme"] == "ライト":
+
+    st.markdown("""
+    <style>
+    .stApp {
+        background: #f1f5fc !important;
+        color: #172033 !important;
+    }
+
+    [data-testid="stSidebar"] {
+        background: #e1e9f7 !important;
+    }
+
+    h1, h2, h3, p, label, .stMarkdown {
+        color: #172033 !important;
+    }
+
+    .hero {
+        background: linear-gradient(120deg, #dceaff, #e9e1ff) !important;
+        border-color: #9bb9ed !important;
+    }
+
+    .hero-logo {
+        color: #2864c5 !important;
+        text-shadow: none !important;
+    }
+
+    .hero-sub, .hero-text {
+        color: #344b70 !important;
+    }
+
+    .feature {
+        background: #ffffff !important;
+        border-color: #c5d5ef !important;
+    }
+
+    .feature h3 {
+        color: #2864c5 !important;
+    }
+
+    .feature p {
+        color: #42516b !important;
+    }
+
+    .banner {
+        background: #dce8ff !important;
+        border-color: #a9c2ed !important;
+    }
+
+    .banner h2, .banner p {
+        color: #172033 !important;
+    }
+
+    div.stButton > button {
+        background: #dce8ff !important;
+        color: #172033 !important;
+        border-color: #9bb9ed !important;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
+
+# ==================================================
+# 設定保存
+# ==================================================
+
+def save_settings():
+
+    new_settings = {
+        "theme": st.session_state.setting_theme,
+        "language": st.session_state.setting_language,
+        "notifications": st.session_state.setting_notifications,
+        "echo_cancellation": st.session_state.setting_echo_cancellation,
+        "noise_suppression": st.session_state.setting_noise_suppression,
+        "auto_gain_control": st.session_state.setting_auto_gain_control,
+        "response_style": st.session_state.setting_response_style
+    }
+
+    try:
+
+        result = sb.auth.update_user({
+            "data": {
+                "gma_settings": new_settings
+            }
+        })
+
+        if getattr(result, "user", None):
+            st.session_state.user = result.user
+
+        st.session_state.settings = new_settings
+
+        st.success("設定を保存したよ！")
+        st.rerun()
+
+    except Exception as e:
+        st.error(f"設定保存エラー: {e}")
+
+
+# ==================================================
+# 設定画面
+# ==================================================
+
+def render_settings():
+
+    st.title("⚙️ GMA 設定")
+    st.caption("GMAの動作や表示をカスタマイズできます。")
+
+    if st.button("← 戻る", use_container_width=True):
+        st.session_state.settings_open = False
+        st.rerun()
+
+    st.divider()
+
+    st.subheader("🎨 デザイン")
+
+    st.selectbox(
+        "テーマ",
+        ["ダーク", "ライト"],
+        key="setting_theme"
+    )
+
+    st.divider()
+
+    st.subheader("🌐 言語")
+
+    st.selectbox(
+        "AIの回答言語",
+        ["日本語", "英語"],
+        key="setting_language"
+    )
+
+    st.caption("画面のメニュー表示は日本語のままです。")
+
+    st.divider()
+
+    st.subheader("🔔 通知")
+
+    st.toggle(
+        "通知を有効にする",
+        key="setting_notifications"
+    )
+
+    st.caption(
+        "現在はアプリ内の通知設定として保存されます。"
+        "プッシュ通知はまだ実装されていません。"
+    )
+
+    st.divider()
+
+    st.subheader("🎤 マイク設定")
+
+    st.toggle(
+        "エコーキャンセル",
+        key="setting_echo_cancellation"
+    )
+
+    st.toggle(
+        "ノイズ抑制",
+        key="setting_noise_suppression"
+    )
+
+    st.toggle(
+        "自動音量調整",
+        key="setting_auto_gain_control"
+    )
+
+    st.divider()
+
+    st.subheader("🤖 AIの回答スタイル")
+
+    st.selectbox(
+        "回答の詳しさ",
+        ["標準", "簡潔", "詳しい"],
+        key="setting_response_style"
+    )
+
+    st.divider()
+
+    st.subheader("👤 アカウント情報")
+
+    st.text_input(
+        "メールアドレス",
+        value=user.email or "",
+        disabled=True
+    )
+
+    st.caption("ログイン中のアカウント情報です。")
+
+    st.divider()
+
+    if st.button(
+        "💾 設定を保存",
+        type="primary",
+        use_container_width=True
+    ):
+        save_settings()
 
 
 # ==================================================
@@ -979,11 +1263,7 @@ def send_message(prompt):
     conversation_id = st.session_state.active_conversation_id
 
     if not conversation_id:
-
-        st.error(
-            "先に新しい会話を作成してください。"
-        )
-
+        st.error("先に新しい会話を作成してください。")
         return
 
     previous_count = len(
@@ -1023,6 +1303,24 @@ def send_message(prompt):
             for m in st.session_state.messages
         )
 
+        language_instruction = (
+            "回答は英語にしてください。"
+            if settings["language"] == "英語"
+            else "回答は日本語にしてください。"
+        )
+
+        style_instructions = {
+            "標準": "回答は分かりやすく、適度な詳しさにしてください。",
+            "簡潔": "回答は短く、要点を中心にしてください。",
+            "詳しい": "回答は詳しく、理由や具体例も含めて説明してください。"
+        }
+
+        prompt_settings = (
+            language_instruction
+            + "\n"
+            + style_instructions[settings["response_style"]]
+        )
+
         client = genai.Client(
             api_key=st.secrets["GEMINI_API_KEY"]
         )
@@ -1031,7 +1329,13 @@ def send_message(prompt):
 
             response = client.models.generate_content(
                 model=CHAT_MODEL,
-                contents=SYSTEM_PROMPT + "\n\n" + history
+                contents=(
+                    SYSTEM_PROMPT
+                    + "\n\n"
+                    + prompt_settings
+                    + "\n\n"
+                    + history
+                )
             )
 
         answer = response.text or (
@@ -1084,7 +1388,6 @@ def send_message(prompt):
                     )
 
     except Exception as e:
-
         st.error(f"チャットエラー: {e}")
 
     st.rerun()
@@ -1111,10 +1414,21 @@ if st.sidebar.button(
     st.session_state.messages = []
     st.session_state.history_loaded = False
     st.session_state.voice_open = False
+    st.session_state.settings_open = False
 
     st.rerun()
 
 
+if st.sidebar.button(
+    "⚙️ 設定",
+    use_container_width=True
+):
+
+    st.session_state.settings_open = True
+    st.rerun()
+
+
+st.sidebar.divider()
 st.sidebar.subheader("🗺️ 地図設定")
 
 st.sidebar.text_input(
@@ -1137,15 +1451,11 @@ if st.sidebar.button(
 ):
 
     try:
-
         create_conversation()
         st.rerun()
 
     except Exception as e:
-
-        st.sidebar.error(
-            f"作成エラー: {e}"
-        )
+        st.sidebar.error(f"作成エラー: {e}")
 
 
 st.sidebar.divider()
@@ -1181,10 +1491,7 @@ try:
             st.rerun()
 
 except Exception as e:
-
-    st.sidebar.error(
-        f"会話一覧エラー: {e}"
-    )
+    st.sidebar.error(f"会話一覧エラー: {e}")
 
 
 st.sidebar.divider()
@@ -1195,20 +1502,31 @@ if st.sidebar.button(
 ):
 
     try:
-
         sb.auth.sign_out()
 
     finally:
 
         clear_auth_cookies()
+
         st.session_state.user = None
         st.session_state.messages = []
         st.session_state.active_conversation_id = None
         st.session_state.history_loaded = False
+        st.session_state.settings_loaded = False
+        st.session_state.settings_open = False
 
         st.session_state.pop("sb", None)
 
         st.rerun()
+
+
+# ==================================================
+# 設定画面を表示
+# ==================================================
+
+if st.session_state.settings_open:
+    render_settings()
+    st.stop()
 
 
 # ==================================================
@@ -1339,9 +1657,7 @@ if conversation_id is None:
         ):
 
             create_conversation()
-
             st.session_state.voice_open = True
-
             st.rerun()
 
         st.markdown("""
@@ -1382,27 +1698,26 @@ if conversation_id is None:
                         st.rerun()
 
             else:
-
-                st.caption(
-                    "まだ会話はありません。"
-                )
+                st.caption("まだ会話はありません。")
 
         except Exception as e:
-
-            st.error(
-                f"会話の読み込みエラー: {e}"
-            )
+            st.error(f"会話の読み込みエラー: {e}")
 
         st.markdown("""
         <div class="feature">
             <h3>⚙️ 設定</h3>
-            <p>GMAの設定</p>
+            <p>GMAの見た目やAIの動作を変更しよう</p>
         </div>
         """, unsafe_allow_html=True)
 
-        st.caption(
-            "設定機能は今後追加予定です。"
-        )
+        if st.button(
+            "設定を開く",
+            key="home_settings",
+            use_container_width=True
+        ):
+
+            st.session_state.settings_open = True
+            st.rerun()
 
     st.divider()
 
@@ -1435,10 +1750,7 @@ else:
 
         except Exception as e:
 
-            st.error(
-                f"履歴読み込みエラー: {e}"
-            )
-
+            st.error(f"履歴読み込みエラー: {e}")
             st.stop()
 
     st.title("🎮 GMA")
@@ -1535,6 +1847,7 @@ else:
         if st.button("✖ 音声画面を閉じる"):
 
             st.session_state.voice_open = False
+
             st.session_state.pop(
                 "gma_live_token",
                 None
@@ -1556,9 +1869,7 @@ else:
 
             except Exception as e:
 
-                st.error(
-                    f"通話準備エラー: {e}"
-                )
+                st.error(f"通話準備エラー: {e}")
 
                 st.info(
                     "Gemini Live APIの利用可否・APIキー・モデル対応を確認してね。"
@@ -1571,10 +1882,11 @@ else:
         )
 
         render_live_voice(
-            st.session_state.gma_live_token
+            st.session_state.gma_live_token,
+            st.session_state.settings
         )
 
-    # ホームからのゲーム制作などの初回メッセージ
+    # ホームからの初回メッセージ
 
     pending = st.session_state.pop(
         "pending_prompt",
