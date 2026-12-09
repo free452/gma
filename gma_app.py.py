@@ -39,7 +39,12 @@ _fernet_key = base64.urlsafe_b64encode(
 _cookie_cipher = Fernet(_fernet_key)
 
 # CookieManagerはブラウザ側Cookieを読み書きする。
-cookie_manager = stx.CookieManager(key="gma_cookie_manager")
+@st.fragment
+def get_cookie_manager():
+    return stx.CookieManager(key="gma_cookie_manager")
+
+
+cookie_manager = get_cookie_manager()
 AUTH_COOKIE_NAME = "gma_auth_session"
 AUTH_COOKIE_MAX_AGE = 30 * 24 * 60 * 60
 
@@ -760,8 +765,7 @@ if st.session_state.user is None:
                 st.session_state.messages = []
                 st.session_state.active_conversation_id = None
                 st.session_state.history_loaded = False
-
-                st.rerun()
+                st.session_state.login_pending_continue = True
 
             except Exception as e:
 
@@ -810,7 +814,7 @@ if st.session_state.user is None:
 
                         st.session_state.user = result.user
                         save_auth_cookies(result.session)
-                        st.rerun()
+                        st.session_state.login_pending_continue = True
 
                     else:
 
@@ -821,6 +825,12 @@ if st.session_state.user is None:
                 except Exception as e:
 
                     st.error(f"登録エラー: {e}")
+
+    if st.session_state.get("login_pending_continue"):
+        st.success("ログインできたよ！Cookieの保存処理を進めています。")
+        if st.button("GMAを開く", use_container_width=True):
+            st.session_state.login_pending_continue = False
+            st.rerun()
 
     st.stop()
 
