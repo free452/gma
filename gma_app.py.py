@@ -10,6 +10,7 @@ from google import genai
 from google.genai import types
 from supabase import create_client
 import streamlit.components.v1 as components
+from streamlit_cookies_manager import EncryptedCookieManager
 
 
 # ==================================================
@@ -21,6 +22,19 @@ st.set_page_config(
     page_icon="🎮",
     layout="wide"
 )
+
+
+# ==================================================
+# ログイン維持用Cookie
+# ==================================================
+
+cookies = EncryptedCookieManager(
+    prefix="gma/",
+    password=st.secrets["COOKIE_PASSWORD"]
+)
+
+if not cookies.ready():
+    st.stop()
 
 
 # ==================================================
@@ -161,6 +175,46 @@ defaults = {
 for key, value in defaults.items():
     if key not in st.session_state:
         st.session_state[key] = value
+
+
+# ==================================================
+# ログイン状態の保存・復元
+# ==================================================
+
+def save_auth_cookies(session):
+    """Supabaseのセッショントークンを暗号化Cookieに保存する。"""
+    if session is None:
+        return
+
+    cookies["access_token"] = session.access_token
+    cookies["refresh_token"] = session.refresh_token
+    cookies.save()
+
+
+def clear_auth_cookies():
+    """ログアウト時に保存済みトークンを消去する。"""
+    cookies["access_token"] = ""
+    cookies["refresh_token"] = ""
+    cookies.save()
+
+
+if st.session_state.user is None:
+    saved_access_token = cookies.get("access_token")
+    saved_refresh_token = cookies.get("refresh_token")
+
+    if saved_access_token and saved_refresh_token:
+        try:
+            restored = sb.auth.set_session(
+                saved_access_token,
+                saved_refresh_token
+            )
+
+            st.session_state.user = restored.user
+            # 更新されたトークンが返された場合もCookieを更新する。
+            save_auth_cookies(restored.session)
+
+        except Exception:
+            clear_auth_cookies()
 
 
 # ==================================================
@@ -665,6 +719,7 @@ if st.session_state.user is None:
                 })
 
                 st.session_state.user = result.user
+                save_auth_cookies(result.session)
                 st.session_state.messages = []
                 st.session_state.active_conversation_id = None
                 st.session_state.history_loaded = False
@@ -717,6 +772,7 @@ if st.session_state.user is None:
                     if result.session:
 
                         st.session_state.user = result.user
+                        save_auth_cookies(result.session)
                         st.rerun()
 
                     else:
@@ -1097,6 +1153,7 @@ if st.sidebar.button(
 
     finally:
 
+        clear_auth_cookies()
         st.session_state.user = None
         st.session_state.messages = []
         st.session_state.active_conversation_id = None
