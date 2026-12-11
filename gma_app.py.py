@@ -1314,14 +1314,13 @@ def send_message(prompt):
             "簡潔": "回答は短く、要点を中心にしてください。",
             "詳しい": "回答は詳しく、理由や具体例も含めて説明してください。"
         }
-
         prompt_settings = (
             language_instruction
             + "\n"
             + style_instructions[settings["response_style"]]
         )
 
-                with st.spinner("GMAが考え中..."):
+        with st.spinner("GMAが考え中..."):
             api_response = requests.post(
                 "https://gma-api-3oq8.onrender.com/v1/chat",
                 headers={
