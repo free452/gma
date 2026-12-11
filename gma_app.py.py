@@ -1321,26 +1321,32 @@ def send_message(prompt):
             + style_instructions[settings["response_style"]]
         )
 
-        client = genai.Client(
-            api_key=st.secrets["GEMINI_API_KEY"]
-        )
-
         with st.spinner("GMAが考え中..."):
 
-            response = client.models.generate_content(
-                model=CHAT_MODEL,
-                contents=(
-                    SYSTEM_PROMPT
-                    + "\n\n"
-                    + prompt_settings
-                    + "\n\n"
-                    + history
-                )
+    api_response = requests.post(
+        "https://gma-api-3oq8.onrender.com/v1/chat",
+        headers={
+            "X-GMA-API-Key": st.secrets["GMA_API_KEY"]
+        },
+        json={
+            "message": (
+                SYSTEM_PROMPT
+                + "\n\n"
+                + prompt_settings
+                + "\n\n"
+                + history
             )
+        },
+        timeout=120
+    )
 
-        answer = response.text or (
-            "回答を取得できませんでした。"
-        )
+    api_response.raise_for_status()
+
+    answer = api_response.json().get(
+        "reply",
+        "回答を取得できませんでした。"
+    )
+        
 
         sb.table("gma_chat_history").insert({
             "user_id": user.id,
