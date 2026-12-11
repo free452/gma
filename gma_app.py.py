@@ -1321,7 +1321,7 @@ def send_message(prompt):
             + style_instructions[settings["response_style"]]
         )
 
-        with st.spinner("GMAが考え中..."):
+       　　　　 with st.spinner("GMAが考え中..."):
 
     api_response = requests.post(
         "https://gma-api-3oq8.onrender.com/v1/chat",
