@@ -221,7 +221,7 @@ h1, h2, h3 {
 
 if "sb" not in st.session_state:
     st.session_state.sb = create_client(
-        st.secrets["SUPABASE_URL"],
+       os.environ["SUPABASE_URL"]
         st.secrets["SUPABASE_KEY"]
     )
 
