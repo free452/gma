@@ -31,8 +31,9 @@ st.set_page_config(
 # Cookie
 # ==================================================
 
-_cookie_password = st.secrets["COOKIE_PASSWORD"]
+import os
 
+_cookie_password = os.environ.get("COOKIE_PASSWORD") or st.secrets["COOKIE_PASSWORD"]
 _fernet_key = base64.urlsafe_b64encode(
     hashlib.sha256(_cookie_password.encode("utf-8")).digest()
 )
