@@ -18,11 +18,14 @@ def send_security_notifications(
     Sends separate emails to admin and target user.
     """
 
-    config = st.secrets["gma_mail"]
-
-    sender = config["sender"]
-    password = config["app_password"]
-    admin_email = config["admin_email"]
+    try:
+        config = st.secrets["gma_mail"]
+        sender = config["sender"]
+        password = config["app_password"]
+        admin_email = config["admin_email"]
+    except Exception as exc:
+        st.session_state["gma_mail_last_error"] = "メール設定エラー: " + type(exc).__name__
+        return False
 
     detected_at = datetime.now(
         timezone.utc
@@ -87,8 +90,10 @@ GMA Shield Security Team
             server.send_message(admin_msg)
             server.send_message(user_msg)
 
+        st.session_state["gma_mail_last_error"] = ""
         return True
 
-    except Exception:
-        # メール本文や認証情報をログに残さない
+    except Exception as exc:
+        # 認証情報やメール本文を表示せず、エラー種別だけを記録
+        st.session_state["gma_mail_last_error"] = "SMTP送信エラー: " + type(exc).__name__
         return False
