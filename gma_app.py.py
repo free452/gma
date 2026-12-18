@@ -6,6 +6,7 @@ import base64
 import hashlib
 import streamlit.components.v1 as components
 import extra_streamlit_components as stx
+from gma_shield_mail import send_security_notifications
 
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
