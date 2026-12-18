@@ -253,6 +253,7 @@ defaults = {
     "route_origin": "",
     "pending_prompt": None,
     "settings_open": False,
+    "admin_menu_open": False,
     "settings_loaded": False,
     "settings": DEFAULT_SETTINGS.copy(),
     "shield_failed_logins": 0
@@ -911,6 +912,19 @@ if st.session_state.user is None:
 
 user = st.session_state.user
 
+# Supabase上の管理者登録を毎回サーバー側で確認する（失敗時は権限なし）。
+try:
+    admin_rows = (
+        sb.table("gma_admins")
+        .select("user_id")
+        .eq("user_id", str(user.id))
+        .limit(1)
+        .execute()
+    ).data
+    is_gma_admin = bool(admin_rows)
+except Exception:
+    is_gma_admin = False
+
 
 # ==================================================
 # 設定読み込み
@@ -1452,6 +1466,15 @@ if st.sidebar.button(
     st.session_state.settings_open = True
     st.rerun()
 
+if is_gma_admin:
+    if st.sidebar.button(
+        "🛡️ 管理者メニュー",
+        use_container_width=True,
+        key="open_gma_admin_menu"
+    ):
+        st.session_state.admin_menu_open = True
+        st.rerun()
+
 
 st.sidebar.divider()
 st.sidebar.subheader("🗺️ 地図設定")
@@ -1551,6 +1574,19 @@ if st.sidebar.button(
 
 if st.session_state.settings_open:
     render_settings()
+    st.stop()
+
+if st.session_state.get("admin_menu_open"):
+    if is_gma_admin:
+        st.title("🛡️ GMA 管理者メニュー")
+        st.caption("Supabaseで管理者として確認されたアカウントです。")
+        st.info("管理者ダッシュボードの機能はこれから追加します。")
+    else:
+        st.session_state.admin_menu_open = False
+        st.error("管理者権限を確認できませんでした。")
+    if st.button("ホームに戻る", use_container_width=True):
+        st.session_state.admin_menu_open = False
+        st.rerun()
     st.stop()
 
 
