@@ -1577,14 +1577,80 @@ if st.session_state.settings_open:
     st.stop()
 
 if st.session_state.get("admin_menu_open"):
-    if is_gma_admin:
-        st.title("🛡️ GMA 管理者メニュー")
-        st.caption("Supabaseで管理者として確認されたアカウントです。")
-        st.info("管理者ダッシュボードの機能はこれから追加します。")
-    else:
+    if not is_gma_admin:
         st.session_state.admin_menu_open = False
         st.error("管理者権限を確認できませんでした。")
-    if st.button("ホームに戻る", use_container_width=True):
+        st.stop()
+
+    st.title("🛡️ GMA 管理者ダッシュボード")
+    st.caption("Supabaseで管理者として確認されたアカウント")
+    st.success("管理者認証 OK")
+
+    overview_tab, users_tab, security_tab = st.tabs([
+        "📊 概要", "👥 管理者", "🛡️ セキュリティ"
+    ])
+
+    with overview_tab:
+        st.subheader("GMA 利用状況")
+        metric_cols = st.columns(3)
+        for col, table_name, label in [
+            (metric_cols[0], "gma_conversations", "会話数"),
+            (metric_cols[1], "gma_chat_history", "メッセージ数"),
+            (metric_cols[2], "gma_admins", "管理者数")
+        ]:
+            try:
+                result = sb.table(table_name).select("*", count="exact").limit(1).execute()
+                col.metric(label, result.count if result.count is not None else "取得不可")
+            except Exception:
+                col.metric(label, "取得不可")
+
+        st.divider()
+        st.subheader("最近の会話")
+        try:
+            recent_conversations = (
+                sb.table("gma_conversations")
+                .select("title, created_at")
+                .order("created_at", desc=True)
+                .limit(10)
+                .execute()
+            ).data or []
+            if recent_conversations:
+                st.dataframe(pd.DataFrame(recent_conversations), use_container_width=True, hide_index=True)
+            else:
+                st.info("まだ会話データはありません。")
+        except Exception:
+            st.warning("会話データを取得できません。テーブル権限を確認してください。")
+
+    with users_tab:
+        st.subheader("管理者アカウント")
+        st.caption("ここには管理者として登録されたアカウントのみ表示します。")
+        try:
+            admin_list = (
+                sb.table("gma_admins")
+                .select("user_id, created_at")
+                .order("created_at", desc=True)
+                .execute()
+            ).data or []
+            if admin_list:
+                st.dataframe(pd.DataFrame(admin_list), use_container_width=True, hide_index=True)
+            else:
+                st.info("管理者はまだ登録されていません。")
+        except Exception:
+            st.warning("管理者一覧を取得できません。")
+
+    with security_tab:
+        st.subheader("GMA Shield の状態")
+        st.metric("ログイン通知", "有効（基本版）")
+        st.metric("自動アカウント停止", "未実装")
+        st.metric("IP制限", "未実装")
+        st.warning(
+            "現在の通知は、同じブラウザーセッション内でログイン失敗が5回以上続いた後、"
+            "ログインに成功した場合に送信されます。失敗履歴の永続保存やIP取得、"
+            "自動停止はまだ実装されていません。"
+        )
+        st.caption("パスワード・認証トークンなどの秘密情報は管理画面に表示しません。")
+
+    if st.button("🏠 ホームに戻る", use_container_width=True):
         st.session_state.admin_menu_open = False
         st.rerun()
     st.stop()
