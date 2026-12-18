@@ -844,12 +844,13 @@ if st.session_state.user is None:
                     except Exception:
                         pass
                     try:
-                        send_security_notifications(
+                        mail_sent = send_security_notifications(
                             target_email=result.user.email,
                             reason=reason,
                             restriction_status="アカウント制限なし（通知のみ）",
                             source_ip="取得できませんでした"
                         )
+                        st.session_state["gma_mail_last_result"] = bool(mail_sent)
                     except Exception:
                         pass
 
@@ -1462,6 +1463,13 @@ st.sidebar.caption("GAME MASTER AI")
 
 st.sidebar.success("ログイン中")
 st.sidebar.caption(user.email)
+
+if st.session_state.get("gma_mail_last_result") is True:
+    st.sidebar.success("GMA Shieldのメール通知を送信しました。")
+    st.session_state["gma_mail_last_result"] = None
+elif st.session_state.get("gma_mail_last_result") is False:
+    st.sidebar.error("GMA Shieldのメール通知に失敗しました。エラー: " + st.session_state.get("gma_mail_last_error", "原因不明"))
+    st.session_state["gma_mail_last_result"] = None
 
 st.sidebar.divider()
 
