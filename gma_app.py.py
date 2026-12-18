@@ -817,15 +817,36 @@ if st.session_state.user is None:
                 st.session_state.user = result.user
                 save_auth_cookies(result.session)
 
-                # 同じブラウザーセッション内でログイン失敗が5回以上続いた後、
-                # 正しいアカウントでログインできた場合だけ通知する。
-                # 入力されたメールアドレス宛てに失敗通知を送ることはしない。
+                # 認証済みユーザーのセキュリティイベントを記録する。
                 failed_logins = st.session_state.get("shield_failed_logins", 0)
+                try:
+                    sb.table("gma_security_events").insert({
+                        "user_id": str(result.user.id),
+                        "event_type": "login_success",
+                        "severity": "info",
+                        "description": "ログインに成功しました。",
+                        "metadata": {"failed_attempts_in_session": int(failed_logins)}
+                    }).execute()
+                except Exception:
+                    pass
+
+                # 同じブラウザーセッション内で5回以上失敗した後の成功は通知する。
                 if failed_logins >= 5 and result.user and result.user.email:
+                    reason = f"同じブラウザーセッション内でログイン失敗が{failed_logins}回検知された後、ログインが成功しました。"
+                    try:
+                        sb.table("gma_security_events").insert({
+                            "user_id": str(result.user.id),
+                            "event_type": "repeated_login_failures",
+                            "severity": "warning",
+                            "description": reason,
+                            "metadata": {"failed_attempts_in_session": int(failed_logins)}
+                        }).execute()
+                    except Exception:
+                        pass
                     try:
                         send_security_notifications(
                             target_email=result.user.email,
-                            reason=f"同じブラウザーセッション内でログイン失敗が{failed_logins}回検知された後、ログインが成功しました。",
+                            reason=reason,
                             restriction_status="アカウント制限なし（通知のみ）",
                             source_ip="取得できませんでした"
                         )
@@ -1639,16 +1660,33 @@ if st.session_state.get("admin_menu_open"):
             st.warning("管理者一覧を取得できません。")
 
     with security_tab:
-        st.subheader("GMA Shield の状態")
-        st.metric("ログイン通知", "有効（基本版）")
+        st.subheader("GMA Shield")
+        st.metric("セキュリティイベント記録", "有効（SQL設定後）")
+        st.metric("不審ログイン通知", "有効（同一セッション5回以上の後に成功した場合）")
         st.metric("自動アカウント停止", "未実装")
         st.metric("IP制限", "未実装")
+        st.caption("パスワード・認証トークン・IPアドレスはこの画面に表示しません。")
+
+        st.subheader("最近のセキュリティイベント")
+        try:
+            events = (
+                sb.table("gma_security_events")
+                .select("created_at, event_type, severity, description, user_id")
+                .order("created_at", desc=True)
+                .limit(50)
+                .execute()
+            ).data or []
+            if events:
+                st.dataframe(pd.DataFrame(events), use_container_width=True, hide_index=True)
+            else:
+                st.info("まだイベントはありません。")
+        except Exception:
+            st.warning("イベント記録テーブルが未作成、または読み取り権限がありません。下のSQLをSupabase SQL Editorで実行してください。")
+
         st.warning(
-            "現在の通知は、同じブラウザーセッション内でログイン失敗が5回以上続いた後、"
-            "ログインに成功した場合に送信されます。失敗履歴の永続保存やIP取得、"
-            "自動停止はまだ実装されていません。"
+            "ログイン失敗回数は現在ブラウザーセッション内だけで数えます。"
+            "別端末をまたぐ集計、IP取得、ログイン試行中の自動ブロックは未実装です。"
         )
-        st.caption("パスワード・認証トークンなどの秘密情報は管理画面に表示しません。")
 
     if st.button("🏠 ホームに戻る", use_container_width=True):
         st.session_state.admin_menu_open = False
