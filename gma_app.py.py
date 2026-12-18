@@ -254,7 +254,8 @@ defaults = {
     "pending_prompt": None,
     "settings_open": False,
     "settings_loaded": False,
-    "settings": DEFAULT_SETTINGS.copy()
+    "settings": DEFAULT_SETTINGS.copy(),
+    "shield_failed_logins": 0
 }
 
 for key, value in defaults.items():
@@ -815,6 +816,23 @@ if st.session_state.user is None:
                 st.session_state.user = result.user
                 save_auth_cookies(result.session)
 
+                # 同じブラウザーセッション内でログイン失敗が5回以上続いた後、
+                # 正しいアカウントでログインできた場合だけ通知する。
+                # 入力されたメールアドレス宛てに失敗通知を送ることはしない。
+                failed_logins = st.session_state.get("shield_failed_logins", 0)
+                if failed_logins >= 5 and result.user and result.user.email:
+                    try:
+                        send_security_notifications(
+                            target_email=result.user.email,
+                            reason=f"同じブラウザーセッション内でログイン失敗が{failed_logins}回検知された後、ログインが成功しました。",
+                            restriction_status="アカウント制限なし（通知のみ）",
+                            source_ip="取得できませんでした"
+                        )
+                    except Exception:
+                        pass
+
+                st.session_state.shield_failed_logins = 0
+
                 st.session_state.messages = []
                 st.session_state.active_conversation_id = None
                 st.session_state.history_loaded = False
@@ -822,8 +840,11 @@ if st.session_state.user is None:
                 st.session_state.settings_open = False
                 st.session_state.login_pending_continue = True
 
-            except Exception as e:
-                st.error(f"ログインエラー: {e}")
+            except Exception:
+                st.session_state.shield_failed_logins = (
+                    st.session_state.get("shield_failed_logins", 0) + 1
+                )
+                st.error("ログインできませんでした。メールアドレスとパスワードを確認してね。")
 
     with tab2:
 
