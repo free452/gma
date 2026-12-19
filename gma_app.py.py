@@ -947,6 +947,22 @@ if st.session_state.user is None:
 
 user = st.session_state.user
 
+# ログイン後も各アクセス時に一時制限を確認する。
+try:
+    if bool(sb.rpc("gma_is_account_restricted", {}).execute().data):
+        try:
+            sb.auth.sign_out()
+        finally:
+            clear_auth_cookies()
+            st.session_state.user = None
+            st.session_state.messages = []
+            st.session_state.active_conversation_id = None
+        st.error("このアカウントは一時的に利用制限されています。管理者に確認してください。")
+        st.stop()
+except Exception:
+    # 追加SQLが未適用の場合でも通常利用を妨げず、管理画面に設定案内を表示する。
+    pass
+
 # Supabase上の管理者登録を毎回サーバー側で確認する（失敗時は権限なし）。
 try:
     admin_rows = (
