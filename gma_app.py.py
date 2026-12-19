@@ -814,6 +814,19 @@ if st.session_state.user is None:
                     "password": password
                 })
 
+                # 有効な一時制限がある場合はGMAへのアクセスを止める。
+                try:
+                    account_restricted = bool(
+                        sb.rpc("gma_is_account_restricted", {}).execute().data
+                    )
+                except Exception:
+                    account_restricted = False
+
+                if account_restricted:
+                    sb.auth.sign_out()
+                    st.error("このアカウントは一時的に利用制限されています。管理者に確認してください。")
+                    st.stop()
+
                 st.session_state.user = result.user
                 save_auth_cookies(result.session)
 
@@ -1669,11 +1682,55 @@ if st.session_state.get("admin_menu_open"):
 
     with security_tab:
         st.subheader("GMA Shield")
-        st.metric("セキュリティイベント記録", "有効（SQL設定後）")
-        st.metric("不審ログイン通知", "有効（同一セッション5回以上の後に成功した場合）")
-        st.metric("自動アカウント停止", "未実装")
-        st.metric("IP制限", "未実装")
+        st.metric("セキュリティイベント記録", "有効")
+        st.metric("メール通知", "5回以上の失敗後にログイン成功した場合")
+        st.metric("管理者による一時アカウント制限", "利用可能（追加SQL実行後）")
+        st.metric("IP制限", "未設定：信頼できる接続元IPの取得が必要")
         st.caption("パスワード・認証トークン・IPアドレスはこの画面に表示しません。")
+
+        st.subheader("アカウントの一時制限")
+        st.caption("対象ユーザーのSupabase UIDを入力してください。自分自身への制限はできません。")
+        restriction_uid = st.text_input("対象ユーザー UID", key="shield_restriction_uid")
+        restriction_minutes = st.number_input("制限時間（分）", min_value=1, max_value=1440, value=30, step=5, key="shield_restriction_minutes")
+        restriction_reason = st.text_input("制限理由", key="shield_restriction_reason")
+        if st.button("⛔ 一時制限を設定", key="shield_set_restriction"):
+            try:
+                import uuid
+                uuid.UUID(restriction_uid.strip())
+                sb.rpc("gma_admin_set_restriction", {
+                    "p_user_id": restriction_uid.strip(),
+                    "p_minutes": int(restriction_minutes),
+                    "p_reason": restriction_reason.strip()
+                }).execute()
+                st.success("一時制限を設定しました。")
+                st.rerun()
+            except Exception as exc:
+                st.error("設定できませんでした。UID・理由・追加SQLの実行状況を確認してください。（" + type(exc).__name__ + "）")
+
+        st.subheader("現在の一時制限")
+        try:
+            restrictions = (
+                sb.table("gma_account_restrictions")
+                .select("user_id, reason, expires_at, created_at")
+                .order("expires_at", desc=True)
+                .limit(50)
+                .execute()
+            ).data or []
+            if restrictions:
+                st.dataframe(pd.DataFrame(restrictions), use_container_width=True, hide_index=True)
+                clear_uid = st.text_input("解除するユーザー UID", key="shield_clear_uid")
+                if st.button("🔓 一時制限を解除", key="shield_clear_restriction"):
+                    import uuid
+                    uuid.UUID(clear_uid.strip())
+                    sb.rpc("gma_admin_clear_restriction", {
+                        "p_user_id": clear_uid.strip()
+                    }).execute()
+                    st.success("一時制限を解除しました。")
+                    st.rerun()
+            else:
+                st.info("現在、一時制限中のアカウントはありません。")
+        except Exception as exc:
+            st.warning("制限一覧を取得できません。追加SQLをSupabase SQL Editorで実行してください。（" + type(exc).__name__ + "）")
 
         st.subheader("最近のセキュリティイベント")
         try:
@@ -1692,8 +1749,9 @@ if st.session_state.get("admin_menu_open"):
             st.warning("イベント記録テーブルが未作成、または読み取り権限がありません。下のSQLをSupabase SQL Editorで実行してください。")
 
         st.warning(
-            "ログイン失敗回数は現在ブラウザーセッション内だけで数えます。"
-            "別端末をまたぐ集計、IP取得、ログイン試行中の自動ブロックは未実装です。"
+            "IP制限はまだ有効ではありません。Streamlitの未検証ヘッダーをIPとして信用すると偽装や誤ブロックの危険があるため、"
+            "Cloudflare等の信頼できるエッジでIPを検証する構成が必要です。"
+            "また、アカウントの一時制限はGMAアプリへのアクセス制限であり、Supabase Auth自体の停止ではありません。"
         )
 
     if st.button("🏠 ホームに戻る", use_container_width=True):
