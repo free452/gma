@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#10283d"/><stop offset="1" stop-color="#100d25"/></linearGradient>
+ <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#24465c" stop-opacity=".55"/><stop offset="1" stop-color="#24143c" stop-opacity=".55"/></linearGradient>
+ <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6cf7ff"/><stop offset=".52" stop-color="#76baff"/><stop offset="1" stop-color="#d15cff"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1024" height="1024" rx="0" fill="url(#bg)"/>
+<rect x="140" y="140" width="744" height="744" rx="145" fill="url(#glass)" stroke="#59758e" stroke-opacity=".55" stroke-width="5"/>
+<g fill="none" stroke="url(#neon)" stroke-width="5" stroke-linejoin="round" filter="url(#glow)">
+ <path d="M512 212 768 360 768 664 512 812 256 664 256 360Z"/>
+ <path d="M512 212 512 812M256 360 768 664M768 360 256 664M256 360 512 320 768 360M256 664 512 704 768 664"/>
+ <path d="M512 212 410 332 342 412 306 512 342 612 410 692 512 812M512 212 614 332 682 412 718 512 682 612 614 692 512 812"/>
+ <path d="M410 332 512 320 614 332M342 412 460 408 512 320 564 408 682 412M306 512 386 512 342 612 460 616 512 704 564 616 682 612 638 512 718 512"/>
+</g>
+<g fill="#10233a" stroke="url(#neon)" stroke-width="5" filter="url(#glow)">
+ <circle cx="410" cy="332" r="12"/><circle cx="614" cy="332" r="12"/><circle cx="306" cy="512" r="12"/><circle cx="718" cy="512" r="12"/><circle cx="410" cy="692" r="12"/><circle cx="614" cy="692" r="12"/><circle cx="620" cy="450" r="10"/><circle cx="404" cy="578" r="10"/>
+</g>
+<g fill="url(#neon)" filter="url(#glow)"><path d="m512 376 17 42 42 17-42 17-17 42-17-42-42-17 42-17z"/><path d="m512 562 17 42 42 17-42 17-17 42-17-42-42-17 42-17z"/></g>
+<text x="512" y="548" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="86" font-weight="500" letter-spacing="3" fill="#bffaff" stroke="#56dffb" stroke-width="1.5" paint-order="stroke" filter="url(#glow)">GMA</text>
+</svg>
