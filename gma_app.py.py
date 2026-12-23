@@ -23,7 +23,7 @@ from cryptography.fernet import Fernet, InvalidToken
 
 st.set_page_config(
     page_title="GMA - Game Master AI",
-    page_icon="🎮",
+    page_icon="assets/gma_logo.jpg",
     layout="wide"
 )
 
@@ -775,7 +775,8 @@ window.addEventListener("beforeunload", () => {
 
 if st.session_state.user is None:
 
-    st.title("🎮 GMA")
+    st.image("assets/gma_logo.jpg", width=190)
+    st.title("GMA")
     st.caption("Your Game Master AI")
 
     st.markdown("""
@@ -1784,6 +1785,8 @@ conversation_id = st.session_state.active_conversation_id
 
 if conversation_id is None:
 
+    st.image("assets/gma_logo.jpg", width=150)
+
     st.markdown("""
     <div class="hero">
 
@@ -2062,7 +2065,8 @@ else:
             st.error(f"履歴読み込みエラー: {e}")
             st.stop()
 
-    st.title("🎮 GMA")
+    st.image("assets/gma_logo.jpg", width=110)
+    st.title("GMA")
     st.caption("Your Game Creation & Life Partner")
 
     if st.button("🏠 ホームに戻る"):
