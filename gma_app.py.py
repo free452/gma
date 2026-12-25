@@ -264,6 +264,121 @@ div.stButton > button:hover {
     color: #ffffff !important;
     border-color: #91adff !important;
 }
+
+/* GMA Christmas Edition 2026 */
+:root {
+    --gma-xmas-bg: #07121b;
+    --gma-xmas-panel: #10232b;
+    --gma-xmas-green: #174b3b;
+    --gma-xmas-red: #8f2635;
+    --gma-xmas-gold: #e8c878;
+    --gma-xmas-ice: #b9e8f2;
+}
+.stApp,
+html, body,
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"] {
+    background:
+        radial-gradient(ellipse at 12% 0%, rgba(31,105,77,.24), transparent 38%),
+        radial-gradient(ellipse at 92% 8%, rgba(143,38,53,.20), transparent 34%),
+        linear-gradient(145deg, #061019 0%, #0a1c24 48%, #101827 100%) !important;
+    color: #f5f7f4 !important;
+}
+[data-testid="stHeader"] {
+    background: rgba(5,16,24,.88) !important;
+}
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #0b201d, #101827) !important;
+    border-right: 1px solid rgba(232,200,120,.30) !important;
+}
+.hero {
+    background:
+        radial-gradient(circle at 90% 10%, rgba(232,200,120,.18), transparent 26%),
+        linear-gradient(120deg, #103b31, #142b35 58%, #4a1d2a) !important;
+    border: 1px solid rgba(232,200,120,.62) !important;
+    box-shadow: 0 14px 42px rgba(0,0,0,.28), inset 0 0 35px rgba(232,200,120,.05);
+}
+.hero-logo {
+    color: #f0d58d !important;
+    text-shadow: 0 0 18px rgba(232,200,120,.45) !important;
+}
+.hero-sub { color: #c8e9d9 !important; }
+.hero-text { color: #f4eee0 !important; }
+.feature {
+    background: linear-gradient(145deg, #102d2a, #182838) !important;
+    border: 1px solid rgba(104,173,137,.48) !important;
+}
+.feature h3 { color: #b9dfbd !important; }
+.feature p { color: #d5e3dd !important; }
+.banner {
+    background: linear-gradient(110deg, #174b3b, #4b202d) !important;
+    border: 1px solid rgba(232,200,120,.58) !important;
+}
+.banner h2 { color: #ffe7a9 !important; }
+.banner p { color: #f1e8d7 !important; }
+div.stButton > button,
+button[kind="primary"] {
+    background: linear-gradient(110deg, #1b684b, #174a40) !important;
+    color: #fffdf5 !important;
+    border: 1px solid #d4b76e !important;
+    border-radius: 12px !important;
+    box-shadow: 0 4px 15px rgba(0,0,0,.18);
+}
+div.stButton > button:hover,
+button[kind="primary"]:hover {
+    background: linear-gradient(110deg, #8f2635, #6f2433) !important;
+    border-color: #f1d48a !important;
+    color: white !important;
+}
+input, textarea, [data-baseweb="input"] input,
+[data-baseweb="textarea"] textarea,
+[data-testid="stChatInput"] textarea {
+    background: #10242b !important;
+    color: #d7f0e4 !important;
+    -webkit-text-fill-color: #d7f0e4 !important;
+    border-color: #47745f !important;
+}
+input::placeholder, textarea::placeholder {
+    color: #9eb9ad !important;
+    -webkit-text-fill-color: #9eb9ad !important;
+}
+[data-baseweb="select"] > div,
+[data-baseweb="popover"] {
+    background: #10242b !important;
+    border-color: #47745f !important;
+}
+[data-testid="stChatMessage"] {
+    background: rgba(16,36,43,.94) !important;
+    border: 1px solid rgba(185,232,242,.22) !important;
+    border-radius: 16px !important;
+}
+[data-testid="stExpander"], [data-testid="stFileUploader"],
+[data-testid="stDataFrame"], [data-testid="stAlert"] {
+    background: #10232b !important;
+    border-color: rgba(232,200,120,.28) !important;
+}
+/* Subtle animated snowfall across the app */
+[data-testid="stAppViewContainer"]::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 999;
+    opacity: .38;
+    background-image:
+        radial-gradient(2px 2px at 18px 32px, #fff 98%, transparent),
+        radial-gradient(1.5px 1.5px at 88px 118px, #d9f4ff 98%, transparent),
+        radial-gradient(2px 2px at 148px 68px, #fff 98%, transparent),
+        radial-gradient(1px 1px at 218px 178px, #fff 98%, transparent),
+        radial-gradient(1.5px 1.5px at 278px 28px, #d9f4ff 98%, transparent);
+    background-size: 320px 220px;
+    animation: gmaSnowfall 18s linear infinite;
+}
+@keyframes gmaSnowfall {
+    from { background-position: 0 -220px; }
+    to { background-position: 0 440px; }
+}
+
 </style>
 """, unsafe_allow_html=True)
 
