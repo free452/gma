@@ -1146,6 +1146,37 @@ except Exception:
 
 
 # ==================================================
+# GMA Image Studio 利用制限
+# ==================================================
+
+def get_image_usage():
+    """日本時間の日次利用状況をSupabaseから取得する。"""
+    result = sb.rpc("gma_get_image_usage", {}).execute()
+    data = result.data
+    if isinstance(data, list) and data:
+        data = data[0]
+    if not isinstance(data, dict):
+        raise RuntimeError("利用状況を取得できませんでした。")
+    return data
+
+
+def reserve_image_generation():
+    """画像生成・編集の直前にサーバー側で1回分を確保する。"""
+    result = sb.rpc("gma_reserve_image_generation", {}).execute()
+    data = result.data
+    if isinstance(data, list) and data:
+        data = data[0]
+    if not isinstance(data, dict):
+        raise RuntimeError("利用回数を確認できませんでした。")
+    return data
+
+
+def refund_image_generation():
+    """画像生成・編集に失敗した場合、確保した1回分を返却する。"""
+    sb.rpc("gma_refund_image_generation", {}).execute()
+
+
+# ==================================================
 # 設定読み込み
 # ==================================================
 
