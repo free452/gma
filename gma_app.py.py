@@ -1176,6 +1176,30 @@ def refund_image_generation():
     sb.rpc("gma_refund_image_generation", {}).execute()
 
 
+def get_chat_usage():
+    result = sb.rpc("gma_get_chat_usage", {}).execute()
+    data = result.data
+    if isinstance(data, list) and data:
+        data = data[0]
+    if not isinstance(data, dict):
+        raise RuntimeError("チャット利用状況を取得できませんでした。")
+    return data
+
+
+def reserve_chat_message():
+    result = sb.rpc("gma_reserve_chat_message", {}).execute()
+    data = result.data
+    if isinstance(data, list) and data:
+        data = data[0]
+    if not isinstance(data, dict):
+        raise RuntimeError("チャット利用回数を確認できませんでした。")
+    return data
+
+
+def refund_chat_message():
+    sb.rpc("gma_refund_chat_message", {}).execute()
+
+
 # ==================================================
 # 設定読み込み
 # ==================================================
@@ -1551,6 +1575,18 @@ def send_message(prompt):
         st.error("先に新しい会話を作成してください。")
         return
 
+    # FREEは1日1,000通、PROは無制限。DB側で原子的に確認・確保する。
+    try:
+        quota = reserve_chat_message()
+    except Exception as e:
+        st.error(f"チャット利用制限を確認できません。管理者に連絡してください。 ({e})")
+        return
+
+    if not quota.get("allowed", False):
+        st.warning("本日の無料チャット上限（1,000通）に達しました。PROでは無制限で利用できます。")
+        return
+
+    quota_committed = False
     previous_count = len(
         st.session_state.messages
     )
@@ -1638,6 +1674,8 @@ def send_message(prompt):
             "content": answer
         }).execute()
 
+        quota_committed = True
+
         st.session_state.messages.append({
             "role": "assistant",
             "content": answer
@@ -1677,6 +1715,11 @@ def send_message(prompt):
                     )
 
     except Exception as e:
+        if not quota_committed:
+            try:
+                refund_chat_message()
+            except Exception:
+                pass
         st.error(f"チャットエラー: {e}")
 
     st.rerun()
@@ -1691,6 +1734,22 @@ st.sidebar.caption("GAME MASTER AI")
 
 st.sidebar.success("ログイン中")
 st.sidebar.caption(user.email)
+
+# チャットの日次利用状況
+try:
+    chat_usage = get_chat_usage()
+    st.sidebar.markdown("### 💬 チャット利用状況")
+    if chat_usage.get("plan") == "pro":
+        st.sidebar.caption("PRO：無制限")
+    else:
+        st.sidebar.progress(
+            min(chat_usage.get("used", 0) / 1000, 1.0)
+        )
+        st.sidebar.caption(
+            f'FREE：残り {chat_usage.get("remaining", 0):,} / 1,000 通'
+        )
+except Exception:
+    st.sidebar.caption("チャット利用状況：SQL設定後に表示")
 
 # Image Studioの日次利用状況（SQL適用後に表示）
 try:
