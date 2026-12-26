@@ -1692,6 +1692,23 @@ st.sidebar.caption("GAME MASTER AI")
 st.sidebar.success("ログイン中")
 st.sidebar.caption(user.email)
 
+# Image Studioの日次利用状況（SQL適用後に表示）
+try:
+    image_usage = get_image_usage()
+    st.sidebar.markdown("### 🖼️ Image Studio")
+    st.sidebar.progress(
+        min(
+            image_usage.get("used", 0) / max(image_usage.get("limit", 1), 1),
+            1.0
+        )
+    )
+    st.sidebar.caption(
+        f'{str(image_usage.get("plan", "free")).upper()}  '
+        f'残り {image_usage.get("remaining", 0)} / {image_usage.get("limit", 5)} 回'
+    )
+except Exception:
+    st.sidebar.caption("Image Studioの利用状況：SQL設定後に表示")
+
 if st.session_state.get("gma_mail_last_result") is True:
     st.sidebar.success("GMA Shieldのメール通知を送信しました。")
     st.session_state["gma_mail_last_result"] = None
