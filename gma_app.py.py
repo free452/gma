@@ -2605,7 +2605,7 @@ else:
                     st.error(f"画像解析エラー: {e}")
 
     # テキストチャット
-
+    prompt = st.chat_input("GMAに話しかけよう！")
 
     if prompt:
         send_message(prompt)
