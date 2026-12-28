@@ -1912,7 +1912,7 @@ def search_route(origin, destination):
 # メッセージ送信
 # ==================================================
 
-def send_message(prompt):
+def send_message(prompt, image_bytes=None, image_mime=None):
 
     conversation_id = st.session_state.active_conversation_id
 
@@ -1987,29 +1987,40 @@ def send_message(prompt):
         )
 
         with st.spinner("GMAが考え中..."):
-            api_response = requests.post(
-                "https://gma-api-3oq8.onrender.com/v1/chat",
-                headers={
-                    "X-GMA-API-Key": st.secrets["GMA_API_KEY"]
-                },
-                json={
-                    "message": (
-                        SYSTEM_PROMPT
-                        + "\n\n"
-                        + prompt_settings
-                        + "\n\n"
-                        + history
-                    )
-                },
-                timeout=120
-            )
+            if image_bytes and image_mime:
+                image_client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
+                answer_response = image_client.models.generate_content(
+                    model=CHAT_MODEL,
+                    contents=[
+                        SYSTEM_PROMPT + "\n" + prompt_settings + "\n会話履歴:\n" + history,
+                        types.Part.from_bytes(data=image_bytes, mime_type=image_mime)
+                    ]
+                )
+                answer = answer_response.text or "画像を読み取れませんでした。"
+            else:
+                api_response = requests.post(
+                    "https://gma-api-3oq8.onrender.com/v1/chat",
+                    headers={
+                        "X-GMA-API-Key": st.secrets["GMA_API_KEY"]
+                    },
+                    json={
+                        "message": (
+                            SYSTEM_PROMPT
+                            + "\n\n"
+                            + prompt_settings
+                            + "\n\n"
+                            + history
+                        )
+                    },
+                    timeout=120
+                )
 
-            api_response.raise_for_status()
+                api_response.raise_for_status()
 
-            answer = api_response.json().get(
-                "reply",
-                "回答を取得できませんでした。"
-            )
+                answer = api_response.json().get(
+                    "reply",
+                    "回答を取得できませんでした。"
+                )
         
 
         sb.table("gma_chat_history").insert({
@@ -2806,31 +2817,10 @@ else:
                 )
 
             if selected_image:
-                st.image(selected_image, caption="添付する画像", use_container_width=True)
-                image_prompt = st.text_input(
-                    "画像についての質問（任意）",
-                    placeholder="この画像について教えて！",
-                    key="gma_image_prompt"
-                )
-                if st.button("画像をGMAに送信", key="gma_send_image"):
-                    question = image_prompt.strip() or "この画像について詳しく説明して！"
-                    try:
-                        client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
-                        with st.spinner("画像を解析中..."):
-                            response = client.models.generate_content(
-                                model=CHAT_MODEL,
-                                contents=[
-                                    SYSTEM_PROMPT + "\n" + question,
-                                    types.Part.from_bytes(
-                                        data=selected_image.getvalue(),
-                                        mime_type=selected_image.type
-                                    )
-                                ]
-                            )
-                        st.success("画像解析完了！")
-                        st.write(response.text)
-                    except Exception as e:
-                        st.error(f"画像解析エラー: {e}")
+                st.session_state["gma_pending_image_bytes"] = selected_image.getvalue()
+                st.session_state["gma_pending_image_mime"] = selected_image.type
+                st.image(selected_image, caption="送信する画像", use_container_width=True)
+                st.caption("画像を添付しました。下のいつもの入力欄に文章を入力して「↑」で送信できます。")
 
     # ==================================================
     # ChatGPT風コンポーザー：＋ / 入力 / マイク / 送信
@@ -2864,8 +2854,13 @@ else:
         st.button("↑", key="gma_composer_send", help="送信", on_click=_save_gma_draft, use_container_width=True)
 
     pending_chat = st.session_state.pop("gma_pending_send", "")
-    if pending_chat and pending_chat.strip():
-        send_message(pending_chat.strip())
+    pending_image_bytes = st.session_state.pop("gma_pending_image_bytes", None)
+    pending_image_mime = st.session_state.pop("gma_pending_image_mime", None)
+    if (pending_chat and pending_chat.strip()) or pending_image_bytes:
+        message_text = pending_chat.strip() or "この画像について教えて！"
+        if pending_image_bytes:
+            message_text += " [画像を添付]"
+        send_message(message_text, pending_image_bytes, pending_image_mime)
 
     st.markdown("""
     <style>
