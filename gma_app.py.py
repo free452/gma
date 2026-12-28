@@ -500,6 +500,79 @@ button[kind="primary"]:hover {
 }
 [data-testid="stAppViewContainer"]::before { content: none !important; }
 
+
+/* GMA ChatGPT-style composer */
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"],
+.stApp {
+    background: #ffffff !important;
+    color: #202123 !important;
+}
+[data-testid="stHeader"] {
+    background: rgba(255,255,255,.92) !important;
+}
+[data-testid="stSidebar"] {
+    background: #f7f7f8 !important;
+    border-right: 1px solid #e5e5e5 !important;
+}
+[data-testid="stSidebar"] *,
+[data-testid="stMain"] h1,
+[data-testid="stMain"] h2,
+[data-testid="stMain"] h3,
+[data-testid="stMain"] p,
+[data-testid="stMain"] label,
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] {
+    color: #202123 !important;
+}
+[data-testid="stChatInput"] {
+    background: #202123 !important;
+    border: 1px solid #343541 !important;
+    border-radius: 30px !important;
+    padding: 7px 12px !important;
+    box-shadow: 0 3px 14px rgba(0,0,0,.12) !important;
+}
+[data-testid="stChatInput"] > div {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+[data-testid="stChatInput"] textarea {
+    background: transparent !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    min-height: 42px !important;
+}
+[data-testid="stChatInput"] textarea::placeholder {
+    color: #c5c5c5 !important;
+    -webkit-text-fill-color: #c5c5c5 !important;
+}
+[data-testid="stChatInput"] button {
+    border-radius: 50% !important;
+}
+[data-testid="stChatMessage"] {
+    background: transparent !important;
+    border: 0 !important;
+    color: #202123 !important;
+}
+[data-testid="stExpander"] {
+    background: #f7f7f8 !important;
+    border: 1px solid #e5e5e5 !important;
+    border-radius: 16px !important;
+}
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary p {
+    color: #202123 !important;
+}
+div.stButton > button,
+button[kind="primary"] {
+    background: #202123 !important;
+    color: #ffffff !important;
+    border: 1px solid #202123 !important;
+    border-radius: 22px !important;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
