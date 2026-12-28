@@ -2886,9 +2886,14 @@ else:
     div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) [data-testid="stTextInput"] {
         width: 100% !important;
     }
+    div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) [data-testid="column"],
+    div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) [data-testid="column"] > div,
+    div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) [data-testid="stTextInput"],
     div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) [data-testid="stTextInput"] > div,
+    div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) [data-baseweb="input"],
+    div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) [data-baseweb="input"] > div,
     div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) [data-testid="stTextInput"] input {
-        background: transparent !important;
+        background: #ffffff !important;
         color: #111111 !important;
         -webkit-text-fill-color: #111111 !important;
         border: 0 !important;
