@@ -573,6 +573,113 @@ button[kind="primary"] {
     border-radius: 22px !important;
 }
 
+
+/* GMA unified white theme: final overrides */
+:root {
+    color-scheme: light !important;
+}
+html, body, .stApp,
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"],
+[data-testid="stMainBlockContainer"],
+[data-testid="stHeader"],
+[data-testid="stToolbar"] {
+    background: #ffffff !important;
+    color: #111111 !important;
+}
+[data-testid="stHeader"] {
+    border-bottom: 1px solid #eeeeee !important;
+}
+[data-testid="stSidebar"],
+[data-testid="stSidebar"] > div:first-child,
+[data-testid="stSidebarContent"] {
+    background: #ffffff !important;
+    color: #111111 !important;
+    border-right: 1px solid #eeeeee !important;
+}
+.stApp, .stApp *:not(svg):not(path):not(img) {
+    color: #111111 !important;
+}
+[data-testid="stMarkdownContainer"],
+[data-testid="stMarkdownContainer"] *,
+[data-testid="stWidgetLabel"],
+label, p, span, small, h1, h2, h3, h4, li,
+[data-testid="stCaptionContainer"] {
+    color: #111111 !important;
+}
+[data-testid="stChatMessage"],
+[data-testid="stChatMessage"] > div {
+    background: #ffffff !important;
+    color: #111111 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+[data-testid="stChatInput"],
+[data-testid="stChatInput"] > div,
+[data-testid="stChatInput"] textarea,
+[data-testid="stChatInput"] [data-baseweb="textarea"] {
+    background: #ffffff !important;
+    color: #111111 !important;
+    -webkit-text-fill-color: #111111 !important;
+    border: 1px solid #d9d9d9 !important;
+    border-radius: 28px !important;
+    box-shadow: none !important;
+}
+[data-testid="stChatInput"] textarea::placeholder,
+input::placeholder, textarea::placeholder {
+    color: #777777 !important;
+    -webkit-text-fill-color: #777777 !important;
+}
+input, textarea, [data-baseweb="input"] input,
+[data-baseweb="textarea"] textarea,
+[data-baseweb="select"] > div {
+    background: #ffffff !important;
+    color: #111111 !important;
+    -webkit-text-fill-color: #111111 !important;
+    border: 1px solid #d9d9d9 !important;
+}
+[data-testid="stExpander"],
+[data-testid="stFileUploader"],
+[data-testid="stDataFrame"],
+[data-testid="stAlert"],
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background: #ffffff !important;
+    color: #111111 !important;
+    border-color: #e5e5e5 !important;
+    box-shadow: none !important;
+}
+.hero, .feature, .banner {
+    background: #ffffff !important;
+    color: #111111 !important;
+    border: 1px solid #eeeeee !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+}
+.hero-logo, .hero-sub, .hero-text,
+.feature h3, .feature p, .banner h2, .banner p {
+    color: #111111 !important;
+    text-shadow: none !important;
+}
+div.stButton > button,
+button[kind="primary"],
+[data-testid="stSidebar"] button {
+    background: #ffffff !important;
+    color: #111111 !important;
+    border: 1px solid #d9d9d9 !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+}
+div.stButton > button:hover,
+button[kind="primary"]:hover {
+    background: #f5f5f5 !important;
+    color: #111111 !important;
+    border-color: #bdbdbd !important;
+}
+[data-testid="stAppViewContainer"]::before {
+    content: none !important;
+    display: none !important;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
