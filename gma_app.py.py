@@ -575,6 +575,50 @@ button[kind="primary"] {
 
 
 /* GMA unified white theme: final overrides */
+
+/* Chat composer inspired by the supplied reference */
+[data-testid="stChatInput"] {
+    background: #171717 !important;
+    border: 1px solid #303030 !important;
+    border-radius: 999px !important;
+    padding: 7px 10px 7px 18px !important;
+    min-height: 58px !important;
+    box-shadow: 0 2px 10px rgba(0,0,0,.12) !important;
+}
+[data-testid="stChatInput"] > div,
+[data-testid="stChatInput"] [data-baseweb="textarea"] {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+[data-testid="stChatInput"] textarea {
+    background: transparent !important;
+    color: #f5f5f5 !important;
+    -webkit-text-fill-color: #f5f5f5 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    font-size: 16px !important;
+    padding-top: 10px !important;
+}
+[data-testid="stChatInput"] textarea::placeholder {
+    color: #b8b8b8 !important;
+    -webkit-text-fill-color: #b8b8b8 !important;
+    opacity: 1 !important;
+}
+[data-testid="stChatInput"] button {
+    background: #2878e8 !important;
+    color: #ffffff !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+    box-shadow: none !important;
+}
+[data-testid="stChatInput"] button:hover {
+    background: #1d68d2 !important;
+}
+
 :root {
     color-scheme: light !important;
 }
