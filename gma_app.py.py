@@ -2848,40 +2848,55 @@ else:
 
     st.markdown("""
     <style>
-    /* Align the composer controls into one rounded dark bar */
-    div[data-testid="stHorizontalBlock"]:has(input[aria-label="メッセージ"]) {
+    /* The plus, text field, microphone and send button share ONE capsule. */
+    div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) {
+        display: flex !important;
+        align-items: center !important;
+        flex-wrap: nowrap !important;
+        gap: 4px !important;
         background: #171717 !important;
         border: 1px solid #303030 !important;
         border-radius: 999px !important;
-        padding: 7px 10px !important;
-        gap: 6px !important;
+        padding: 6px 8px !important;
+        min-height: 58px !important;
+        box-sizing: border-box !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) [data-testid="column"] {
+        min-width: 0 !important;
+        display: flex !important;
+        justify-content: center !important;
         align-items: center !important;
     }
-    div[data-testid="stHorizontalBlock"]:has(input[aria-label="メッセージ"]) [data-testid="stTextInput"] input {
+    div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) [data-testid="stTextInput"] {
+        width: 100% !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) [data-testid="stTextInput"] > div,
+    div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) [data-testid="stTextInput"] input {
         background: transparent !important;
         color: #ffffff !important;
         -webkit-text-fill-color: #ffffff !important;
         border: 0 !important;
         box-shadow: none !important;
     }
-    div[data-testid="stHorizontalBlock"]:has(input[aria-label="メッセージ"]) input::placeholder {
+    div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) input::placeholder {
         color: #b8b8b8 !important;
         -webkit-text-fill-color: #b8b8b8 !important;
     }
-    div[data-testid="stHorizontalBlock"]:has(input[aria-label="メッセージ"]) button {
+    div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) button {
         background: transparent !important;
         color: #ffffff !important;
         border: 0 !important;
         box-shadow: none !important;
         min-height: 42px !important;
+        width: 42px !important;
+        min-width: 42px !important;
+        height: 42px !important;
         padding: 0 !important;
+        border-radius: 50% !important;
     }
-    div[data-testid="stHorizontalBlock"]:has(input[aria-label="メッセージ"]) [data-testid="column"]:last-child button {
+    div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) [data-testid="column"]:last-child button {
         background: #2878e8 !important;
         color: #ffffff !important;
-        border-radius: 50% !important;
-        width: 42px !important;
-        height: 42px !important;
     }
     </style>
     """, unsafe_allow_html=True)
