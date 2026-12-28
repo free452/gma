@@ -2710,17 +2710,7 @@ else:
 
     st.divider()
 
-    if not st.session_state.voice_open:
-
-        if st.button(
-            "🎤 音声通話を開く",
-            use_container_width=True
-        ):
-
-            st.session_state.voice_open = True
-            st.rerun()
-
-    else:
+    if st.session_state.voice_open:
 
         st.subheader(
             "🎙️ GMA リアルタイム音声通話"
