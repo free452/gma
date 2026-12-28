@@ -2840,7 +2840,7 @@ else:
             st.rerun()
 
     with send_col:
-        st.button("➤", key="gma_composer_send", help="送信", on_click=_save_gma_draft, use_container_width=True)
+        st.button("↑", key="gma_composer_send", help="送信", on_click=_save_gma_draft, use_container_width=True)
 
     pending_chat = st.session_state.pop("gma_pending_send", "")
     if pending_chat and pending_chat.strip():
