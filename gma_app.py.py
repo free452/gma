@@ -24,7 +24,8 @@ from cryptography.fernet import Fernet, InvalidToken
 st.set_page_config(
     page_title="GMA - Game Master AI",
     page_icon="assets/gma_logo.svg",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
 
@@ -378,6 +379,126 @@ input::placeholder, textarea::placeholder {
     from { background-position: 0 -220px; }
     to { background-position: 0 440px; }
 }
+
+/* ==================================================
+   GMA PREMIUM WHITE UI — 2026 refresh
+   ================================================== */
+:root {
+    --gma-bg: #0b0c0f;
+    --gma-surface: #14161b;
+    --gma-surface-2: #1b1e24;
+    --gma-border: #30343c;
+    --gma-text: #f5f6f8;
+    --gma-muted: #a4a9b3;
+    --gma-accent: #f4f5f7;
+}
+.stApp,
+html, body,
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"] {
+    background: radial-gradient(ellipse at 50% -20%, #252932 0%, transparent 48%), var(--gma-bg) !important;
+    color: var(--gma-text) !important;
+}
+[data-testid="stHeader"] {
+    background: rgba(11,12,15,.92) !important;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+}
+[data-testid="stSidebar"] {
+    background: #101216 !important;
+    border-right: 1px solid var(--gma-border) !important;
+}
+[data-testid="stSidebar"] > div:first-child {
+    background: #101216 !important;
+}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] label {
+    color: #d9dce2 !important;
+}
+/* Streamlit's built-in sidebar toggle remains visible and provides collapse/expand. */
+[data-testid="stSidebarCollapsedControl"] button,
+[data-testid="stSidebarCollapseButton"] button {
+    color: #f4f5f7 !important;
+    border: 1px solid #3b4049 !important;
+    background: #171a20 !important;
+    border-radius: 10px !important;
+}
+.hero {
+    background: linear-gradient(135deg, #191c22, #111318 72%) !important;
+    border: 1px solid #3a3f49 !important;
+    border-radius: 24px !important;
+    box-shadow: 0 18px 55px rgba(0,0,0,.28) !important;
+}
+.hero-logo {
+    color: #ffffff !important;
+    text-shadow: 0 0 24px rgba(255,255,255,.14) !important;
+}
+.hero-sub { color: #c5c9d1 !important; }
+.hero-text { color: #f0f1f3 !important; }
+.feature {
+    background: linear-gradient(145deg, #181b21, #121419) !important;
+    border: 1px solid #343943 !important;
+    border-radius: 18px !important;
+    box-shadow: 0 8px 26px rgba(0,0,0,.16) !important;
+}
+.feature h3 { color: #f4f5f7 !important; }
+.feature p { color: #aeb3bd !important; }
+.banner {
+    background: linear-gradient(110deg, #20242c, #15181e) !important;
+    border: 1px solid #454b56 !important;
+    border-radius: 20px !important;
+}
+.banner h2, .banner p { color: #f5f6f8 !important; }
+[data-testid="stChatMessage"] {
+    background: #15181e !important;
+    border: 1px solid #30353e !important;
+    border-radius: 18px !important;
+    padding: 14px 16px !important;
+}
+[data-testid="stChatInput"] textarea,
+input, textarea,
+[data-baseweb="input"] input,
+[data-baseweb="textarea"] textarea {
+    background: #171a20 !important;
+    color: #f5f6f8 !important;
+    -webkit-text-fill-color: #f5f6f8 !important;
+    border: 1px solid #3b414c !important;
+    border-radius: 14px !important;
+}
+input::placeholder, textarea::placeholder {
+    color: #858c98 !important;
+    -webkit-text-fill-color: #858c98 !important;
+}
+[data-baseweb="select"] > div,
+[data-baseweb="popover"] {
+    background: #171a20 !important;
+    color: #f5f6f8 !important;
+    border-color: #3b414c !important;
+}
+div.stButton > button,
+button[kind="primary"] {
+    background: #f2f3f5 !important;
+    color: #111318 !important;
+    border: 1px solid #ffffff !important;
+    border-radius: 12px !important;
+    font-weight: 650 !important;
+    transition: all .18s ease !important;
+}
+div.stButton > button:hover,
+button[kind="primary"]:hover {
+    background: #d9dce2 !important;
+    border-color: #ffffff !important;
+    color: #08090b !important;
+    transform: translateY(-1px);
+}
+[data-testid="stExpander"],
+[data-testid="stFileUploader"],
+[data-testid="stDataFrame"],
+[data-testid="stAlert"] {
+    background: #14171d !important;
+    border: 1px solid #343943 !important;
+    border-radius: 14px !important;
+}
+[data-testid="stAppViewContainer"]::before { content: none !important; }
 
 </style>
 """, unsafe_allow_html=True)
