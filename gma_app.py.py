@@ -2768,68 +2768,120 @@ else:
         send_message(pending)
 
     # ==================================================
-    # 📷 チャットから画像を送信
+    # 📎 添付パネル（入力欄の＋ボタンから開く）
     # ==================================================
 
-    with st.expander("📎 画像を添付", expanded=False):
-        uploaded_image = st.file_uploader(
-            "画像を選択",
-            type=["png", "jpg", "jpeg", "webp"],
-            key="gma_image_upload"
+    if st.session_state.get("gma_show_attach", False):
+        with st.container(border=True):
+            st.caption("画像をチャットに添付")
+            uploaded_image = st.file_uploader(
+                "画像を選択",
+                type=["png", "jpg", "jpeg", "webp"],
+                key="gma_image_upload"
+            )
+            camera_image = st.camera_input(
+                "またはカメラで撮影",
+                key="gma_camera"
+            )
+            selected_image = camera_image or uploaded_image
+            if selected_image:
+                st.image(selected_image, caption="添付する画像", use_container_width=True)
+                image_prompt = st.text_input(
+                    "画像についての質問（任意）",
+                    placeholder="この画像について教えて！",
+                    key="gma_image_prompt"
+                )
+                if st.button("画像をGMAに送信", key="gma_send_image"):
+                    question = image_prompt.strip() or "この画像について詳しく説明して！"
+                    try:
+                        client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
+                        with st.spinner("画像を解析中..."):
+                            response = client.models.generate_content(
+                                model=CHAT_MODEL,
+                                contents=[
+                                    SYSTEM_PROMPT + "\n" + question,
+                                    types.Part.from_bytes(
+                                        data=selected_image.getvalue(),
+                                        mime_type=selected_image.type
+                                    )
+                                ]
+                            )
+                        st.success("画像解析完了！")
+                        st.write(response.text)
+                    except Exception as e:
+                        st.error(f"画像解析エラー: {e}")
+
+    # ==================================================
+    # ChatGPT風コンポーザー：＋ / 入力 / マイク / 送信
+    # ==================================================
+
+    def _save_gma_draft():
+        st.session_state["gma_pending_send"] = st.session_state.get("gma_chat_draft", "")
+        st.session_state["gma_chat_draft"] = ""
+
+    plus_col, input_col, mic_col, send_col = st.columns([0.07, 0.69, 0.11, 0.13], vertical_alignment="center")
+
+    with plus_col:
+        if st.button("＋", key="gma_composer_plus", help="画像を添付"):
+            st.session_state["gma_show_attach"] = not st.session_state.get("gma_show_attach", False)
+            st.rerun()
+
+    with input_col:
+        st.text_input(
+            "メッセージ",
+            placeholder="GMAにメッセージを送る",
+            label_visibility="collapsed",
+            key="gma_chat_draft"
         )
 
-        camera_image = st.camera_input(
-            "カメラで撮影",
-            key="gma_camera"
-        )
+    with mic_col:
+        if st.button("🎙️", key="gma_composer_mic", help="音声通話を開く"):
+            st.session_state.voice_open = True
+            st.rerun()
 
-        selected_image = camera_image or uploaded_image
+    with send_col:
+        st.button("➤", key="gma_composer_send", help="送信", on_click=_save_gma_draft, use_container_width=True)
 
-        if selected_image:
-            st.image(
-                selected_image,
-                caption="送信する画像",
-                use_container_width=True
-            )
+    pending_chat = st.session_state.pop("gma_pending_send", "")
+    if pending_chat and pending_chat.strip():
+        send_message(pending_chat.strip())
 
-            image_prompt = st.text_input(
-                "画像について質問しよう",
-                placeholder="この画像について教えて！",
-                key="gma_image_prompt"
-            )
-
-            if st.button("画像をGMAに送信", key="gma_send_image"):
-                if not image_prompt.strip():
-                    image_prompt = "この画像について詳しく説明して！"
-
-                try:
-                    image_bytes = selected_image.getvalue()
-                    mime_type = selected_image.type
-
-                    client = genai.Client(
-                        api_key=st.secrets["GEMINI_API_KEY"]
-                    )
-
-                    with st.spinner("画像を解析中..."):
-                        response = client.models.generate_content(
-                            model=CHAT_MODEL,
-                            contents=[
-                                SYSTEM_PROMPT + "\n" + image_prompt,
-                                types.Part.from_bytes(
-                                    data=image_bytes,
-                                    mime_type=mime_type
-                                )
-                            ]
-                        )
-
-                    st.success("画像解析完了！")
-                    st.write(response.text)
-
-                except Exception as e:
-                    st.error(f"画像解析エラー: {e}")
-
-    # テキストチャット
-    prompt = st.chat_input("GMAに話しかけよう！")
-
-    if prompt:
-        send_message(prompt)
+    st.markdown("""
+    <style>
+    /* Align the composer controls into one rounded dark bar */
+    div[data-testid="stHorizontalBlock"]:has(input[aria-label="メッセージ"]) {
+        background: #171717 !important;
+        border: 1px solid #303030 !important;
+        border-radius: 999px !important;
+        padding: 7px 10px !important;
+        gap: 6px !important;
+        align-items: center !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(input[aria-label="メッセージ"]) [data-testid="stTextInput"] input {
+        background: transparent !important;
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
+        border: 0 !important;
+        box-shadow: none !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(input[aria-label="メッセージ"]) input::placeholder {
+        color: #b8b8b8 !important;
+        -webkit-text-fill-color: #b8b8b8 !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(input[aria-label="メッセージ"]) button {
+        background: transparent !important;
+        color: #ffffff !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        min-height: 42px !important;
+        padding: 0 !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(input[aria-label="メッセージ"]) [data-testid="column"]:last-child button {
+        background: #2878e8 !important;
+        color: #ffffff !important;
+        border-radius: 50% !important;
+        width: 42px !important;
+        height: 42px !important;
+    }
+    </style>
+    """, unsafe_allow_html=True)
