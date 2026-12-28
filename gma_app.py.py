@@ -2773,17 +2773,38 @@ else:
 
     if st.session_state.get("gma_show_attach", False):
         with st.container(border=True):
-            st.caption("画像をチャットに添付")
-            uploaded_image = st.file_uploader(
-                "画像を選択",
-                type=["png", "jpg", "jpeg", "webp"],
-                key="gma_image_upload"
-            )
-            camera_image = st.camera_input(
-                "またはカメラで撮影",
-                key="gma_camera"
-            )
-            selected_image = camera_image or uploaded_image
+            st.caption("画像を追加")
+            if "gma_attach_mode" not in st.session_state:
+                st.session_state["gma_attach_mode"] = None
+
+            file_col, photo_col, camera_col = st.columns(3)
+            with file_col:
+                if st.button("📁 ファイル", key="gma_pick_file", use_container_width=True):
+                    st.session_state["gma_attach_mode"] = "file"
+                    st.rerun()
+            with photo_col:
+                if st.button("🖼️ 写真", key="gma_pick_photo", use_container_width=True):
+                    st.session_state["gma_attach_mode"] = "photo"
+                    st.rerun()
+            with camera_col:
+                if st.button("📷 カメラ", key="gma_open_camera", use_container_width=True):
+                    st.session_state["gma_attach_mode"] = "camera"
+                    st.rerun()
+
+            selected_image = None
+            if st.session_state.get("gma_attach_mode") in ("file", "photo"):
+                picker_label = "ファイルを選択" if st.session_state["gma_attach_mode"] == "file" else "写真を選択"
+                selected_image = st.file_uploader(
+                    picker_label,
+                    type=["png", "jpg", "jpeg", "webp"],
+                    key="gma_image_upload"
+                )
+            elif st.session_state.get("gma_attach_mode") == "camera":
+                selected_image = st.camera_input(
+                    "カメラを起動（ブラウザからカメラの使用を許可してね）",
+                    key="gma_camera"
+                )
+
             if selected_image:
                 st.image(selected_image, caption="添付する画像", use_container_width=True)
                 image_prompt = st.text_input(
