@@ -2854,8 +2854,8 @@ else:
         align-items: center !important;
         flex-wrap: nowrap !important;
         gap: 4px !important;
-        background: #171717 !important;
-        border: 1px solid #303030 !important;
+        background: #ffffff !important;
+        border: 1px solid #e5e5e5 !important;
         border-radius: 999px !important;
         padding: 6px 8px !important;
         min-height: 58px !important;
@@ -2873,18 +2873,18 @@ else:
     div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) [data-testid="stTextInput"] > div,
     div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) [data-testid="stTextInput"] input {
         background: transparent !important;
-        color: #ffffff !important;
-        -webkit-text-fill-color: #ffffff !important;
+        color: #111111 !important;
+        -webkit-text-fill-color: #111111 !important;
         border: 0 !important;
         box-shadow: none !important;
     }
     div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) input::placeholder {
-        color: #b8b8b8 !important;
-        -webkit-text-fill-color: #b8b8b8 !important;
+        color: #777777 !important;
+        -webkit-text-fill-color: #777777 !important;
     }
     div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) button {
         background: transparent !important;
-        color: #ffffff !important;
+        color: #111111 !important;
         border: 0 !important;
         box-shadow: none !important;
         min-height: 42px !important;
@@ -2895,8 +2895,8 @@ else:
         border-radius: 50% !important;
     }
     div[data-testid="stHorizontalBlock"]:has([data-testid="stTextInput"]) [data-testid="column"]:last-child button {
-        background: #2878e8 !important;
-        color: #ffffff !important;
+        background: #ffffff !important;
+        color: #111111 !important;
     }
     </style>
     """, unsafe_allow_html=True)
